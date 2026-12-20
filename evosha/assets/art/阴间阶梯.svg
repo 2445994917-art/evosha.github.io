@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="330" viewBox="0 0 240 330">
+  <!-- 简陋的阴间阶梯：黑紫背景 + 灰白台阶 + 一盏小灯 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a1420"/>
+      <stop offset="100%" stop-color="#0b0810"/>
+    </linearGradient>
+    <linearGradient id="step" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b9b2a8"/>
+      <stop offset="100%" stop-color="#6d675f"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="240" height="330" fill="url(#bg)"/>
+
+  <!-- 月亮 -->
+  <circle cx="196" cy="46" r="22" fill="#e8e2c8" opacity="0.85"/>
+  <circle cx="188" cy="40" r="20" fill="url(#bg)"/>
+
+  <!-- 台阶（从下往上） -->
+  <g stroke="#3a3430" stroke-width="2">
+    <path d="M20 306 h60 v-26 h-60 z" fill="url(#step)"/>
+    <path d="M50 280 h60 v-26 h-60 z" fill="url(#step)"/>
+    <path d="M80 254 h60 v-26 h-60 z" fill="url(#step)"/>
+    <path d="M110 228 h60 v-26 h-60 z" fill="url(#step)"/>
+    <path d="M140 202 h60 v-26 h-60 z" fill="url(#step)"/>
+    <path d="M170 176 h50 v-26 h-50 z" fill="url(#step)"/>
+  </g>
+
+  <!-- 扶手 -->
+  <g stroke="#8c8478" stroke-width="4" stroke-linecap="round">
+    <path d="M24 306 L28 176" fill="none"/>
+    <path d="M24 250 h40 M64 224 h40 M104 198 h40 M144 172 h40" fill="none" stroke-width="3"/>
+  </g>
+
+  <!-- 雾气 -->
+  <ellipse cx="120" cy="312" rx="110" ry="16" fill="#2a2436" opacity="0.7"/>
+  <ellipse cx="80" cy="150" rx="60" ry="10" fill="#241f30" opacity="0.6"/>
+
+  <!-- 顶部的小人 -->
+  <g fill="#d8d2c4">
+    <circle cx="190" cy="120" r="6"/>
+    <rect x="186" y="126" width="8" height="16" rx="3"/>
+  </g>
+</svg>
