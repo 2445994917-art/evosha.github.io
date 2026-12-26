@@ -965,3 +965,24 @@ select:focus, input:focus { outline: none; border-color: var(--ui-gold); box-sha
     z-index: 3;
 }
 .card-slot.zheng-bai-banned.discard-disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- 老靳 · 反天拼点结果展示 ---------- */
+.pin-dian-result { pointer-events: none; text-align: center; }
+.pin-dian-result .pin-dian-cards {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 4px 0 10px;
+}
+.pin-dian-result .pin-dian-card { min-width: 120px; padding: 10px 14px; font-size: 1rem; text-align: center; }
+.pin-dian-result .pin-dian-vs { color: var(--ui-gold); font-weight: 700; letter-spacing: 1px; }
+.pin-dian-result .pin-dian-verdict {
+    margin-top: 4px;
+    font-family: var(--ui-font-serif);
+    font-size: 1.05rem;
+    letter-spacing: 2px;
+    font-weight: 700;
+}
+.pin-dian-result .pin-dian-verdict.win { color: #8ce99a; }
+.pin-dian-result .pin-dian-verdict.lose { color: #ff8a80; }
