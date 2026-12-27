@@ -218,7 +218,16 @@
         lanShi:        { name: '揽士', general: '老靳',   trigger: '回合开始时记录手牌数；手牌少于记录时重新记录并获得一名角色一张牌、摸本回合发动次数张牌并令其上限+1；受伤时令来源加等量上限', tags: ['锁定技'] },
         siLie:         { name: '死猎', general: '老靳',   trigger: '有角色上限变化时，可视为对其使用杀；造成伤害得X张非伤害牌，否则得X张伤害牌（最多7张）', tags: ['锁定技'] },
         fanTian:       { name: '反天', general: '老靳',   trigger: '被角色指定为唯一目标时，可与牌堆顶拼点：赢则取消目标并造成1点伤害，否则受到1点伤害，输时可继续此流程', tags: ['锁定技'] },
-        baiLian:       { name: '白莲', general: '野心家林梅', trigger: '锁定技：你的杀只能当无中生有或桃使用', tags: ['锁定技'] }
+        baiLian:       { name: '白莲', general: '野心家林梅', trigger: '锁定技：你的杀只能当无中生有或桃使用', tags: ['锁定技'] },
+        yaoWu:         { name: '耀武', general: 'SR华雄', trigger: '回合开始阶段 / 出牌阶段限X次（X为你的体力）' },
+        yangWei:       { name: '揚威', general: 'SR华雄', trigger: '每回合限一次，其他角色受到【杀】或【决斗】伤害后' },
+        SR:            { name: 'SR', general: 'SR华雄', trigger: '锁定技：初始手牌7张，摸牌阶段摸3张', tags: ['锁定技'] },
+        lingXin:       { name: '灵心', general: '传说黄月英', trigger: '当你使用锦囊牌时，可以摸一张牌并从牌堆随机获得一张基本牌；以此法获得的基本牌无次数限制且不计入手牌上限' },
+        jiQiao:        { name: '机巧', general: '传说黄月英', trigger: '锁定技：使用锦囊牌无距离限制且不能被其他角色响应；摸牌阶段开始时从牌堆获得牌名不同的普通锦囊牌各一张', tags: ['锁定技'] },
+        naoTian:       { name: '闹天', general: '孙悟空', trigger: '限定技：准备阶段开始前，在接下来每个阶段选未选择过的一项执行（1获得X+1张桃/2获得X+1张酒/3蟠桃仙酿/4受伤/5弃牌翻面，X为次序且最多3），结束后获得铜头、金睛、金箍', tags: ['限定技'] },
+        tongTou:       { name: '铜头', general: '孙悟空', trigger: '锁定技：受到伤害或失去体力时改为摸一张牌并标记之；出牌阶段结束时重铸所有带标记手牌并摸等量张牌', tags: ['锁定技'] },
+        jinJing:       { name: '金睛', general: '孙悟空', trigger: '被指定为目标时观看其手牌并展示一张（选没展示过的）；准备阶段选一项：摸X张牌或弃置场上所有展示过的牌，结束阶段执行另一项' },
+        jinGu:         { name: '金箍', general: '孙悟空', trigger: '锁定技：你使用牌时二选一：1此牌结算已损失体力次（至少1次）；2摸已损失体力张牌（此牌正常结算一次）；使用体力张牌后回合结束（跳过剩余阶段）', tags: ['锁定技'] }
     };
 
     const SKILLS = (typeof window !== 'undefined' && window.EvoData && window.EvoData.SKILLS) || SKILLS_INLINE;
@@ -254,7 +263,10 @@
         '令':       { name: '令',          hp: 3, skills: ['xiaoYao', 'zuiMeng', 'hanMo'], art: '令.png' },
         '传说郭嘉': { name: '传说郭嘉',      hp: 3, skills: ['tianDu', 'yiJi'], art: '传说郭嘉.png' },
         '老靳':     { name: '老靳',        hp: 4, skills: ['lanShi', 'siLie', 'fanTian'], art: '老靳.jpg' },
-        '野心家林梅': { name: '野心家林梅', hp: 4, skills: ['baiLian'], art: '天林梅.png' }
+        '野心家林梅': { name: '野心家林梅', hp: 4, skills: ['baiLian'], art: '天林梅.png' },
+        'SR华雄':   { name: 'SR华雄', hp: 5, skills: ['yaoWu', 'yangWei', 'SR'], art: 'SR华雄.jpg' },
+        '传说黄月英': { name: '传说黄月英', hp: 3, skills: ['lingXin', 'jiQiao'], art: '传说黄月英.jpg' },
+        '孙悟空':   { name: '孙悟空', hp: 5, skills: ['naoTian'], art: '孙悟空.jpg' }
     };
 
     const GENERALS = (typeof window !== 'undefined' && window.EvoData && window.EvoData.GENERALS) || GENERALS_INLINE;
@@ -506,7 +518,7 @@
             const otherAlive = (extra) => players.filter(p => p.isAlive && p.id !== user.id && !pingDingBlocksTarget(user, p) && (!extra || extra(p)));
             if (name === '无中生有') {
                 askWuxie('无中生有', user, user, 'positive').then(negated => {
-                    if (!negated) { const c1 = drawCard(); const c2 = drawCard(); if (c1) user.hand.push(c1); if (c2) user.hand.push(c2); log(`${user.name} 摸了 2 张牌`); }
+                    if (!negated) { jinGuDraw2(user); log(`${user.name} 摸了 2 张牌`); }
                     finish();
                 });
             } else if (name === '南蛮入侵') {
@@ -961,7 +973,7 @@
                         if (act === 'heal') {
                             t.hp = Math.min(t.maxHp, t.hp + 1);
                             log(`据陲：${t.name} 回复 1 点体力（当前 ${hpText(t.hp)}/${hpText(t.maxHp)}）`);
-                        } else {
+                        } else if (!tongTouPreventLoss(t, '失去 1 点体力')) {
                             t.hp -= 1;
                             notifyHpLost(t, 1, { type: 'loss' });
                             log(`据陲：${t.name} 失去 1 点体力（当前 ${hpText(t.hp)}/${hpText(t.maxHp)}）`);
@@ -1199,11 +1211,7 @@
                 const p = others[i++];
                 const decide = () => new Promise(res => {
                     // 注意：献图是"先摸两张，再给出两张"，所以手牌很少也能发动（不再预先要求 2 张）
-                    if (!p.isHuman) {
-                        const sameCamp = (p.identity === player.identity);
-                        res(sameCamp);   // AI：同阵营必发，敌方不献图
-                        return;
-                    }
+                    if (!p.isHuman) { res(true); return; }   // AI：无论敌我，100% 献图（409 子衿）
                     requestHumanChoice(`子衿：是否对 ${player.name} 发动「献图」？（摸两张，然后给其两张）`, [{ label: '发动', value: true }, { label: '不发动', value: false }]).then(v => res(!!v));
                 });
                 decide().then(yes => {
@@ -1227,7 +1235,9 @@
                             finishGive(sel && sel.length ? sel : p.hand.slice(0, giveCount));
                         });
                     } else {
-                        finishGive(p.hand.slice().sort((a, b) => aiCardValue(a) - aiCardValue(b)).slice(0, giveCount));
+                        // AI 献图倾向于给【杀】、【闪】、【无懈可击】，同类里先给价值低的
+                        const _giveRank = (c) => SHA_NAMES.includes(c.name) ? 0 : (c.name === '闪' ? 1 : (c.name === '无懈可击' ? 2 : 3));
+                        finishGive(p.hand.slice().sort((a, b) => (_giveRank(a) - _giveRank(b)) || (aiCardValue(a) - aiCardValue(b))).slice(0, giveCount));
                     }
                 });
             };
@@ -1501,7 +1511,7 @@
             if (!owner) { resolve(); return; }
             const target = currentTurnPlayer;
             const decide = () => new Promise(res => {
-                if (!owner.isHuman) { res(!aiIsFriend(owner, target)); return; }
+                if (!owner.isHuman) { res(true); return; }   // zzk AI：必定挑衅
                 requestHumanChoice(`判行：是否挑衅 ${target.name}${target.id === owner.id ? '（自己）' : ''}？（对方可对你出【杀】，或被你拆一张牌）`, [{ label: '挑衅', value: true }, { label: '不发动', value: false }]).then(v => res(!!v));
             });
             decide().then(yes => {
@@ -1511,6 +1521,7 @@
                 { const c = drawCard(); if (c) owner.hand.push(c); log(`判行：${owner.name} 摸一张牌`); refreshUI(); }
                 const chooseAction = () => new Promise(res => {
                     if (!target.isHuman) {
+                        if (target.id === owner.id) { res('card'); return; }   // 挑衅自己时 AI 不出【杀】
                         const hasSha = target.hand.some(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(target, c));
                         res(hasSha && (owner.hp <= 2 || target.hp >= owner.hp) ? 'sha' : 'card');
                         return;
@@ -1602,6 +1613,21 @@
         refreshUI();
     }
 
+    // zzk·搏烈：AI 封技能优先级与"无效牌不封技能"武将名单
+    const BO_LIE_SKILL_PRIORITY = ['jiQiao', 'ziJin', 'xingHun', 'huanWu', 'fu', 'feiHua', 'fengQi', 'guangYong', 'jiJiao', 'fengTian', 'duoWei', 'chuiFeng', 'geDing', 'zuiMeng', 'yiJi', 'huiShi', 'zhengBai', 'fanTian', 'yaoWu'];
+    const BO_LIE_NO_SEAL_GENERALS = ['鸾凤', '武诸葛', '程浩志', '妖沈烬', '异沈烬'];
+    function boLieIsNoSealGeneral(p) { return !!p && BO_LIE_NO_SEAL_GENERALS.indexOf(p.general) !== -1; }
+    function boLieSealableSkills(t) {
+        return (generalDef(t.general).skills || []).filter(id => {
+            const tags = (SKILLS[id] && SKILLS[id].tags) || [];
+            return tags.indexOf('锁定技') === -1 && tags.indexOf('持恒技') === -1;
+        });
+    }
+    function boLieAiSealCandidates(self) {
+        return players.filter(p => p && p.isAlive && p.id !== self.id && aiIsEnemy(self, p)
+            && !boLieIsNoSealGeneral(p) && boLieSealableSkills(p).length > 0);
+    }
+
     // 消耗 1 点：其他角色使用牌时询问 → 消耗1点、摸一张牌、令该牌无效
     // （由 askWuxie / askResponse 在结算前调用，不是出牌阶段主动技）
     function boLieTryNegateCard(cardName, actor) {
@@ -1611,7 +1637,25 @@
             if (actor && actor.id === owner.id) { resolve(false); return; }   // 自己用的牌不拦
             if ((owner.lieCharge || 0) < 1) { resolve(false); return; }
             if (lieNegateDeclined === cardName) { resolve(false); return; }    // 同一张牌不重复问
-            if (!owner.isHuman) { resolve(false); return; }                    // AI 不主动
+            if (!owner.isHuman) {
+                // zzk AI：大多数情况攒着 2 点封技能，不浪费在无效牌上；
+                // 面对神庞统/武诸葛/程浩志/妖沈烬/异沈烬时用无效牌、不封技能
+                const _isEnemy = !!actor && aiIsEnemy(owner, actor);
+                if (!_isEnemy) { resolve(false); return; }
+                const _special = boLieIsNoSealGeneral(actor);
+                if (!_special && (owner.lieCharge || 0) >= 2 && boLieAiSealCandidates(owner).length > 0) {
+                    lieNegateDeclined = cardName;
+                    resolve(false);
+                    return;
+                }
+                owner.lieCharge = Math.max(0, (owner.lieCharge || 0) - 1);
+                const c = drawCard(); if (c) owner.hand.push(c);
+                lieNegateDeclined = null;
+                log(`搏烈：AI ${owner.name} 消耗 1 点蓄力（剩 ${owner.lieCharge}/2），摸一张牌，令【${cardName}】无效`);
+                refreshUI();
+                resolve(true);
+                return;
+            }
             requestHumanChoice(`搏烈：${actor ? actor.name : '其他角色'}使用了【${cardName}】，是否消耗 1 点蓄力（${owner.lieCharge}/2）摸一张牌并令其无效？`, [{ label: '消耗并令其无效', value: true }, { label: '不发动', value: false }]).then(yes => {
                 if (!yes) { lieNegateDeclined = cardName; resolve(false); return; }
                 owner.lieCharge = Math.max(0, (owner.lieCharge || 0) - 1);
@@ -1633,10 +1677,14 @@
         if ((self.lieCharge || 0) < 2) { log('搏烈：蓄力点不足（需要 2）'); return; }
         const others = players.filter(p => p.isAlive && p.id !== self.id);
         if (others.length === 0) { log('搏烈：没有其他角色'); return; }
+        if (!self.isHuman && boLieAiSealCandidates(self).length === 0) {
+            log(`搏烈：${self.name} 没有值得封技能的敌人（不封神庞统/武诸葛/程浩志/妖沈烬/异沈烬），保留蓄力用于无效牌`);
+            return;
+        }
         self.lieCharge -= 2;
         log(`搏烈：消耗 2 点蓄力（不再失去体力）`);
         const pickTarget = () => new Promise(res => {
-            if (!self.isHuman) { res(aiBestEnemy(self, p => others.indexOf(p) >= 0) || others[0]); return; }
+            if (!self.isHuman) { const _cands = boLieAiSealCandidates(self); res(aiBestEnemy(self, p => _cands.indexOf(p) >= 0) || _cands[0]); return; }
             requestHumanChoice('搏烈：选择一名角色（封印其一个技能直到其下个回合结束，并造成1点伤害）', others.map(p => ({ label: p.name, value: p }))).then(v => res(v || null));
         });
         pickTarget().then(t => {
@@ -1648,7 +1696,14 @@
             });
             const pickSkill = () => new Promise(res => {
                 if (skillList.length === 0) { res(null); return; }
-                if (!self.isHuman) { res(skillList[0]); return; }
+                if (!self.isHuman) {
+                    const sorted = skillList.slice().sort((a, b) => {
+                        const ia = BO_LIE_SKILL_PRIORITY.indexOf(a), ib = BO_LIE_SKILL_PRIORITY.indexOf(b);
+                        return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+                    });
+                    res(sorted[0]);
+                    return;
+                }
                 requestHumanChoice(`搏烈：选择 ${t.name} 被封禁的技能（直到其下个回合结束）`, skillList.map(id => ({ label: (SKILLS[id] ? SKILLS[id].name : id), value: id }))).then(v => res(v || null));
             });
             pickSkill().then(sid => {
@@ -3646,8 +3701,51 @@
     }
     function countNonMagneticHand(p) { return p.hand.filter(c => !c.magnetic).length; }
     // 手牌上限：磁牌、赋牌、征拜禁点牌不计入
+    // 传说黄月英：灵心 / 机巧
+    function lingXinShaOnly(player) {
+        return !!(player && player.hand && player.hand.some(c => SHA_NAMES.includes(c.name) && c._lingXinBasic && canUseAsOriginal(player, c)));
+    }
+    function lingXinWineOnly(player) {
+        return !!(player && player.hand && player.hand.some(c => c.name === '酒' && c._lingXinBasic && canUseAsOriginal(player, c)));
+    }
+    function aiPickShaIndex(player) {
+        if (shaUsedThisTurn) {
+            const fi = player.hand.findIndex(c => SHA_NAMES.includes(c.name) && c._lingXinBasic && canUseAsOriginal(player, c));
+            if (fi !== -1) return fi;
+        }
+        return player.hand.findIndex(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(player, c));
+    }
+    function jiQiaoDrawTricks(player) {
+        const TRICKS = ['无中生有', '过河拆桥', '顺手牵羊', '决斗', '火攻', '南蛮入侵', '万箭齐发', '五谷丰登', '桃园结义', '借刀杀人', '铁索连环', '无懈可击'];
+        const got = [];
+        TRICKS.forEach(nm => {
+            const idx = deckPile.findIndex(c => c.name === nm && c.type === 'trick');
+            if (idx !== -1) { const c = deckPile.splice(idx, 1)[0]; player.hand.push(c); got.push(nm); }
+        });
+        if (got.length > 0) log(`机巧：${player.name} 从牌堆中获得 ${got.length} 张牌名不同的普通锦囊牌（${got.join('、')}）`);
+    }
+    function lingXinOnCardUsed(player, usedCard) {
+        if (!player || !player.isAlive || !hasSkill(player, 'lingXin')) return;
+        if (!usedCard || usedCard.type !== 'trick') return;
+        const doIt = () => {
+            const c1 = drawCard(); if (c1) player.hand.push(c1);
+            let got = null;
+            const basics = deckPile.filter(c => c.type === 'basic');
+            if (basics.length > 0) {
+                const pick = basics[Math.floor(io.rng() * basics.length)];
+                const idx = deckPile.indexOf(pick);
+                if (idx !== -1) { got = deckPile.splice(idx, 1)[0]; got._lingXinBasic = true; player.hand.push(got); }
+            }
+            if (got) log(`灵心：${player.name} 摸一张牌，并从牌堆随机获得基本牌【${got.name}】`);
+            else log(`灵心：${player.name} 摸一张牌`);
+            refreshUI();
+        };
+        if (player.isHuman) {
+            requestHumanChoice('灵心：是否发动？（摸一张牌并从牌堆随机获得一张基本牌）', [{ label: '发动', value: true }, { label: '不发动', value: false }]).then(yes => { if (yes) doIt(); });
+        } else { doIt(); }
+    }
     function countHandForLimit(p) {
-        return p.hand.filter(c => !c.magnetic && !c.isFu && !c._zhiZheCopy && !c.noHandLimit
+        return p.hand.filter(c => !c.magnetic && !c.isFu && !c._zhiZheCopy && !c.noHandLimit && !c._lingXinBasic
             && !(p.zhengBaiBanPoints && p.zhengBaiBanPoints.length && p.zhengBaiBanPoints.indexOf(c.point) !== -1)).length;
     }
     function getHandLimit(p) {
@@ -3785,7 +3883,7 @@
             btnXiaoYao: 'xiaoYao', btnGeDing: 'geDing', btnRanLie: 'ranLie', btnYanFeng: 'yanFeng',
             btnJueYan: 'jueYan', btnDuoWei: 'duoWei', btnChuiFeng: 'chuiFeng',
             btnYingBa: 'yingBa', btnHuiShi: 'huiShi', btnHuiShi2: 'huiShi2', btnZuoXing: 'zuoXing',
-            btnZhengBai: 'zhengBai', btnTaoJin: 'taoJin'
+            btnZhengBai: 'zhengBai', btnTaoJin: 'taoJin', btnYaoWu: 'yaoWu'
         };
         Object.keys(_skillBtnMap).forEach(id => {
             const b = document.getElementById(id);
@@ -3797,7 +3895,7 @@
         if (uiLocked) {
             ['btnUse', 'btnPlayEquip', 'btnDiscard', 'btnCancel', 'btnZhangBa', 'btnXingHun',
              'btnZhiZhe', 'btnBoLie2', 'btnJiJiao', 'btnDuoWei', 'btnChuiFeng', 'btnRanLie',
-             'btnYanFeng', 'btnJueYan', 'btnYingBa', 'btnHuiShi', 'btnHuiShi2', 'btnZuoXing', 'btnZhengBai', 'btnTaoJin'].forEach(id => {
+             'btnYanFeng', 'btnJueYan', 'btnYingBa', 'btnHuiShi', 'btnHuiShi2', 'btnZuoXing', 'btnZhengBai', 'btnTaoJin', 'btnYaoWu'].forEach(id => {
                 const b = document.getElementById(id);
                 if (b) b.disabled = true;
             });
@@ -3816,7 +3914,7 @@
         const btnChuiFeng = document.getElementById('btnChuiFeng');
         const cur = players[currentPlayerIndex];
         const isPlayerTurn = gameStarted && players.length > 0 && cur && cur.isHuman && cur.isAlive;
-        if (!isPlayerTurn || animationLock || pauseCount > 0) { btnUse.disabled = true; btnEquip.disabled = true; btnDiscard.disabled = true; btnCancel.disabled = true; btnZhangBa.disabled = true; btnXingHun.disabled = true; if (btnZhiZhe) btnZhiZhe.disabled = true; if (btnBoLie2) btnBoLie2.disabled = true; if (btnJiJiao) btnJiJiao.disabled = true; if (btnBoLie2) btnBoLie2.disabled = true; ['btnGeDing', 'btnXiaoYao', 'btnRanLie', 'btnYanFeng', 'btnJueYan', 'btnDuoWei', 'btnChuiFeng', 'btnRecast', 'btnYingBa', 'btnHuiShi', 'btnHuiShi2', 'btnZuoXing', 'btnZhengBai', 'btnTaoJin'].forEach(id => { const b = document.getElementById(id); if (b) { b.disabled = true; if (id === 'btnRecast') b.style.display = 'none'; } }); return; }
+        if (!isPlayerTurn || animationLock || pauseCount > 0) { btnUse.disabled = true; btnEquip.disabled = true; btnDiscard.disabled = true; btnCancel.disabled = true; btnZhangBa.disabled = true; btnXingHun.disabled = true; if (btnZhiZhe) btnZhiZhe.disabled = true; if (btnBoLie2) btnBoLie2.disabled = true; if (btnJiJiao) btnJiJiao.disabled = true; if (btnBoLie2) btnBoLie2.disabled = true; ['btnGeDing', 'btnXiaoYao', 'btnRanLie', 'btnYanFeng', 'btnJueYan', 'btnDuoWei', 'btnChuiFeng', 'btnRecast', 'btnYingBa', 'btnHuiShi', 'btnHuiShi2', 'btnZuoXing', 'btnZhengBai', 'btnTaoJin', 'btnYaoWu'].forEach(id => { const b = document.getElementById(id); if (b) { b.disabled = true; if (id === 'btnRecast') b.style.display = 'none'; } }); return; }
         if (hasSkill(cur, 'xingHun') && currentPhase === '出牌阶段') { btnXingHun.disabled = xinghunUsedThisTurn; }
         else { btnXingHun.disabled = true; }
         if (btnZhiZhe) {
@@ -3909,6 +4007,12 @@
                 btnTaoJin.disabled = !!cur.taoJinUsedThisTurn || !cur.hand.some(c => daiweiCannotUseNow(c));
             } else btnTaoJin.disabled = true;
         }
+        const btnYaoWu = document.getElementById('btnYaoWu');
+        if (btnYaoWu) {
+            if (hasSkill(cur, 'yaoWu') && currentPhase === '出牌阶段') {
+                btnYaoWu.disabled = (cur.yaoWuUsedThisTurn || 0) >= cur.hp || !yaoWuCanUse(cur);
+            } else btnYaoWu.disabled = true;
+        }
         if (currentPhase === '弃牌阶段') {
             btnUse.disabled = true; btnEquip.disabled = true; btnCancel.disabled = true; btnZhangBa.disabled = true;
             const need = Math.max(0, countHandForLimit(cur) - getHandLimit(cur));
@@ -3937,8 +4041,8 @@
                 else {
                     btnEquip.disabled = !(selectedHandCard.type === 'equip');
                     let canUse = false;
-                    if (SHA_NAMES.includes(effName)) canUse = !shaUsedThisTurn || hasWeapon(self, '诸葛连弩') || (selectedTargetPlayer !== null && !!players[selectedTargetPlayer] && ziJinIgnoreLimit(self, players[selectedTargetPlayer]));
-                    else if (effName === '酒') canUse = !wineUsedThisTurn;
+                    if (SHA_NAMES.includes(effName)) canUse = !shaUsedThisTurn || hasWeapon(self, '诸葛连弩') || (selectedHandCard && selectedHandCard._lingXinBasic && SHA_NAMES.includes(selectedHandCard.name)) || (selectedTargetPlayer !== null && !!players[selectedTargetPlayer] && ziJinIgnoreLimit(self, players[selectedTargetPlayer]));
+                    else if (effName === '酒') canUse = !wineUsedThisTurn || !!(selectedHandCard && selectedHandCard._lingXinBasic && selectedHandCard.name === '酒');
                     else canUse = ['决斗','过河拆桥','顺手牵羊','无中生有','南蛮入侵','万箭齐发','桃园结义','火攻','五谷丰登','铁索连环','乐不思蜀','兵粮寸断','闪电','桃','借刀杀人'].includes(effName);
                     if (effName === '火攻' && selectedTargetPlayer !== null) { const t = players[selectedTargetPlayer]; if (!t || t.hand.length === 0) canUse = false; }
                     if (effName === '借刀杀人' && selectedTargetPlayer !== null) { const t = players[selectedTargetPlayer]; if (!t || !t.equipment.weapon) canUse = false; }
@@ -4440,6 +4544,7 @@
             const startHp = (def.startHp !== undefined) ? def.startHp : maxHp;   // 武诸葛：4/7
             const p = { id, name, general, identity, hp: startHp, maxHp, skills: def.skills.slice(), hand: [], equipment: { weapon: null, armor: null, jia1: null, jian1: null, treasure: null }, judgeArea: [], isHuman, isAlive: true, discardSuitRecord: [], prepareHandCards: [], yinYang: '阳', kunYuCount: 0, wineBuff: false, cardsUsedCount: 0, dyingCount: 0, hasHuiTian: false, usedShenPei: false, willDie: false, wenlanCount: 0, starCount: 0, hpLossAccum: 0, qingShiNames: [], qingShiDisabled: false, usedZhiZhe: false, lastUsedType: null, forbidTypes: [], everInHand: [], wangSeDisabled: false, wangSeTransferId: null, quanKongTypes: [], quanKongDisabled: false, junTuAsked: false, junTuPending: false, junTuSubOff: false, junTuBonus: false, xianTuPlayers: [], ziJinMark: null, gainedNames: [], quanKongDiscarded: 0, flipped: false, flipCount: 0, usedXianShen: false, skipTurnOnce: false, panXingState: '阳', cancelNext: [], lieCharge: 2, damagedThisTurn: false, disabledSkills: [], longTengState: '阳', qingSongDisabled: false, jiJiaoUsedThisTurn: false, jiJiaoTotal: 0, _longTengDoneTurn: false, fengTianMark: null, skillVoidTurn: false, shenjinMissions: { ranLie: false, yanFeng: false, jueYan: false }, usedRanLie: false, usedYanFeng: false, usedJueYan: false, weiShuiMarks: 0, weiShuiUsedThisTurn: false, tuiBeiUsed: false, tuiBeiSkippedId: null, duoWeiUsedThisTurn: false, weiShuiTempGrant: null, chuiFengUsed: {}, touSongLastType: null, touSongLastName: null, touSongLastCard: null, touSongState: '昔', maxHpLock: null, chuiFengLastUsed: null, shenZhanUsedTurn: -1, shenHeState: '阳', shenHeSuits: {}, shenDuoFrom: null, shenTiLast: 0, shenTiZhanBonus: 0, shenTiOrder: [1,2,3,4,5,6,7,8], pingDingMarks: 0, usedYingBaThisTurn: false, usedHuiShiThisTurn: false, usedHuiShi2: false, tianYiAwakened: false, tianYiReady: false, zuoXingGranterId: null, zuoXingUsedNamesThisTurn: [], fuHaiDrawnThisTurn: 0, pingDingUsedCards: 0, zhengBaiBanPoints: [], zhengBaiDistFrom: null, zhengBaiDistTurn: -1, zhengBaiDistCount: 0, taoJinUsedThisTurn: false, taoJinFreeResponses: 0, taoJinShield: false, attackRangeBonus: 0, handLimitPenaltyNext: 0, handLimitPenaltyThisTurn: 0 };
             p.lanShiRecord = null; p.lanShiCount = 0; p.lanShiRecTurn = -1; p._siLieSeen = maxHp; p._lanShiBusy = false; p._fanTianBusy = false;
+            p.yaoWuUsedThisTurn = 0; p._yaoWuPrepTurn = -1; p.yangWeiUsedThisTurn = false; p.damagePlusThisTurn = 0;
             if (hasSkill(p, 'rangXing')) { p.starCount = 7; }
             // 神庞统：体力上限永远是 1（鹍浴的设定，任何加体力上限的效果都无效）
             if (general === '鸾凤') { p.maxHp = 1; p.maxHpLock = 1; if (p.hp > 1) p.hp = 1; }
@@ -4468,7 +4573,7 @@
         }
         // 给每个角色的手牌区/判定区挂上飞行特效（摸牌、弃牌时自动播放）
         players.forEach(p => { hookHand(p); hookJudgeArea(p); });
-        players.forEach(p => { for (let i = 0; i < 4; i++) { const card = drawCard(); if (card) p.hand.push(card); } });
+        players.forEach(p => { const n = hasSkill(p, 'SR') ? 7 : 4; for (let i = 0; i < n; i++) { const card = drawCard(); if (card) p.hand.push(card); } });
         const leBai = findSkillHolder('kuangCi');
         if (leBai) kuangCiInit(leBai);
         const leCao = findSkillHolder('fu');
@@ -4488,7 +4593,7 @@
             players.forEach(p => { if (p.id < khOwner.id) p.skipTurnOnce = true; });
             log(`狂化：${khOwner.name} 位于 ${khOwner.id + 1} 号位，开局跳过前 ${khOwner.id} 名角色的回合`);
         }
-        currentPlayerIndex = 0; currentPhase = '准备阶段'; fengQiPrepareFired = false; jinCuiPrepareFired = false; p409PrepareFired = false; xianShenPrepareFired = false; longTengPrepareFired = false; fengTianPrepareFired = false; tuiBeiFired = false; players.forEach(pp => { pp._tianDuPrepDone = false; pp.usedXiaoYaoThisTurn = false; pp._usedTrickNames = []; pp._hanMoUsedTricksThisTurn = []; pp._zuiMengOpt1FailedTurn = -1; pp._zhiJianPrepDone = false; pp._ziWenPrepDone = false; pp.geDingUsedThisTurn = false; pp.geDingName = null; pp.extraShaThisTurn = 0; pp._zuiMengActive = false; pp.usedYingBaThisTurn = false; pp.usedHuiShiThisTurn = false; pp.fuHaiDrawnThisTurn = 0; pp.pingDingUsedCards = 0; pp.zuoXingUsedNamesThisTurn = []; pp.zhengBaiBanPoints = []; pp.zhengBaiDistFrom = null; pp.zhengBaiDistTurn = -1; pp.zhengBaiDistCount = 0; pp.taoJinUsedThisTurn = false; pp.attackRangeBonus = 0; pp.handLimitPenaltyNext = 0; pp.handLimitPenaltyThisTurn = 0; });
+        currentPlayerIndex = 0; currentPhase = '准备阶段'; fengQiPrepareFired = false; jinCuiPrepareFired = false; p409PrepareFired = false; xianShenPrepareFired = false; longTengPrepareFired = false; fengTianPrepareFired = false; tuiBeiFired = false; players.forEach(pp => { pp._tianDuPrepDone = false; pp.usedXiaoYaoThisTurn = false; pp._usedTrickNames = []; pp._hanMoUsedTricksThisTurn = []; pp._zuiMengOpt1FailedTurn = -1; pp._zhiJianPrepDone = false; pp._ziWenPrepDone = false; pp.geDingUsedThisTurn = false; pp.geDingName = null; pp.extraShaThisTurn = 0; pp._zuiMengActive = false; pp.usedYingBaThisTurn = false; pp.usedHuiShiThisTurn = false; pp.fuHaiDrawnThisTurn = 0; pp.pingDingUsedCards = 0; pp.zuoXingUsedNamesThisTurn = []; pp.zhengBaiBanPoints = []; pp.zhengBaiDistFrom = null; pp.zhengBaiDistTurn = -1; pp.zhengBaiDistCount = 0; pp.taoJinUsedThisTurn = false; pp.attackRangeBonus = 0; pp.handLimitPenaltyNext = 0; pp.handLimitPenaltyThisTurn = 0; pp.yaoWuUsedThisTurn = 0; pp._yaoWuPrepTurn = -1; pp.yangWeiUsedThisTurn = false; pp.damagePlusThisTurn = 0; });
         // 新开一局：重置回合计数与本回合的弃牌堆记录（神味/神杀/左侧面板用）
         turnCounter = 0;
         discardLogThisTurn = { names: {}, suits: {} };
@@ -4663,9 +4768,45 @@
         while (players[currentPlayerIndex] && !players[currentPlayerIndex].isAlive && _aliveGuard++ < players.length) currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
         if (!players[currentPlayerIndex] || !players[currentPlayerIndex].isAlive) { checkGameOver(); return; }
         const phaseIndex = PHASES.indexOf(currentPhase);
+        const _swkP = players[currentPlayerIndex];
+        // 孙悟空·金睛：准备阶段选择一项，结束阶段执行另一项
+        if (currentPhase === '准备阶段' && _swkP && _swkP.isAlive && hasSkill(_swkP, 'jinJing') && _swkP._jinJingPrepKey !== turnCounter) {
+            _swkP._jinJingPrepKey = turnCounter;
+            const _jjDo = (v) => {
+                const choice = v === 2 ? 2 : 1;
+                _swkP._jinJingChoice = choice;
+                if (choice === 1) { const X0 = jinJingFieldCards().length; for (let i = 0; i < X0; i++) { const c = drawCard(); if (c) _swkP.hand.push(c); } log(`金睛：${_swkP.name} 摸 ${X0} 张牌`); }
+                else { const n = jinJingDiscardShown(); log(`金睛：${_swkP.name} 弃置了场上 ${n} 张展示过的牌`); }
+                refreshUI();
+                gameSetTimeout(() => advanceToNextPhase(), 300);
+            };
+            if (_swkP.isHuman) {
+                requestHumanChoice('金睛：准备阶段选择一项（结束阶段执行另一项）', [{ label: `1. 摸${jinJingFieldCards().length}张牌`, value: 1 }, { label: '2. 弃置场上所有展示过的牌', value: 2 }], _swkP).then(v => _jjDo(v));
+            } else {
+                const _jjPick = io.rng() < 0.5 ? 1 : 2;
+                if (gameMode === 'ai') {
+                    const _jjOpts = [`1. 摸${jinJingFieldCards().length}张牌`, '2. 弃置场上所有展示过的牌'];
+                    aiDemoBusy = true;
+                    aiDemoChoice('金睛：准备阶段选择一项（结束阶段执行另一项）', _jjOpts, _jjOpts[_jjPick - 1]).catch(() => {}).then(() => { aiDemoBusy = false; _jjDo(_jjPick); });
+                } else _jjDo(_jjPick);
+            }
+            return;
+        }
         if (phaseIndex < PHASES.length - 1) {
             // 天翊（觉醒技）：准备阶段，若全场存活角色本局都受到过伤害则觉醒
             if (currentPhase === '准备阶段') {
+                // 孙悟空·闹天：准备阶段开始前，可发动（限定技）
+                const _swkActP = players[currentPlayerIndex];
+                if (_swkActP && _swkActP.isAlive && hasSkill(_swkActP, 'naoTian') && !_swkActP.naoTianUsed && _swkActP._naoTianAskedTurn !== turnCounter) {
+                    _swkActP._naoTianAskedTurn = turnCounter;
+                    if (_swkActP.isHuman) {
+                        requestHumanChoice('闹天（限定技）：是否发动？', [{ label: '发动', value: true }, { label: '不发动', value: false }], _swkActP).then(v => { if (v) naoTianActivate(_swkActP); gameSetTimeout(() => advanceToNextPhase(), 300); });
+                    } else if (gameMode === 'ai') {
+                        aiDemoBusy = true;
+                        aiDemoChoice('闹天（限定技）：是否发动？', ['发动', '不发动'], '发动').catch(() => {}).then(() => { aiDemoBusy = false; naoTianActivate(_swkActP); gameSetTimeout(() => advanceToNextPhase(), 300); });
+                    } else { naoTianActivate(_swkActP); gameSetTimeout(() => advanceToNextPhase(), 300); }
+                    return;
+                }
                 // 揽士：回合开始时记录手牌数、重置本回合发动次数
                 players.forEach(p => { if (p && p.isAlive && hasSkill(p, 'lanShi') && p.lanShiRecTurn !== turnCounter) { p.lanShiRecord = p.hand.length; p.lanShiCount = 0; p.lanShiRecTurn = turnCounter; } });
                 const _tyCur = players[currentPlayerIndex];
@@ -4829,9 +4970,28 @@
                     return;
                 }
             }
+            // 耀武：任意角色的回合开始阶段（每回合一次）
+            if (currentPhase === '准备阶段') {
+                const ywCur = players[currentPlayerIndex];
+                const ywOwner = players.find(p => p && p.isAlive && hasSkill(p, 'yaoWu') && p._yaoWuPrepTurn !== turnCounter);
+                if (ywOwner && ywCur && ywCur.isAlive && yaoWuCanUse(ywOwner)) {
+                    ywOwner._yaoWuPrepTurn = turnCounter;
+                    yaoWuTurnStart(ywOwner).then(used => {
+                        if (used) refreshUI();
+                        gameSetTimeout(() => advanceToNextPhase(), 300);
+                    });
+                    return;
+                }
+            }
+            const _prevPhaseBeforeChange = currentPhase;
             currentPhase = PHASES[phaseIndex + 1];
             // 阶段变化立刻广播（否则客户端要等心跳才知道，界面滞后 → 点击被阶段校验拒绝）
             io.emit({ t: 'phase', phase: currentPhase, seat: currentPlayerIndex });
+            // 孙悟空·铜头：出牌阶段结束时弃置带标记的手牌并失去等量体力
+            if (_prevPhaseBeforeChange === '出牌阶段') {
+                const _ttP = players[currentPlayerIndex];
+                if (_ttP && _ttP.isAlive && hasSkill(_ttP, 'tongTou')) tongTouEndPlay(_ttP);
+            }
 
             if (currentPhase === '出牌阶段') {
                 shaUsedThisTurn = false; wineUsedThisTurn = false; xinghunUsedThisTurn = false;
@@ -4851,40 +5011,56 @@
                     currentPhase = '结束阶段';
                 }
             }
-            discardSelectedCards = [];
-            refreshUI();
-            if (currentPhase === '判定阶段') {
-                const player = players[currentPlayerIndex];
-                const judgeable = player.judgeArea.filter(c => c.name === '闪电' || c.name === '乐不思蜀' || c.name === '兵粮寸断');
-                if (judgeable.length > 0) { doJudge(player); } else { gameSetTimeout(() => advanceToNextPhase(), 500); }
-            } else if (currentPhase === '摸牌阶段') {
-                const player = players[currentPlayerIndex];
-                // 封天：本回合首次摸牌 → 视为对其使用【杀】
-                if (player.fengTianMark) fengTianCheck(player, 'draw');
-                if (mingHongCancel(player, 'draw')) {
-                    gameSetTimeout(() => advanceToNextPhase(), 500);
-                } else {
-                    const c1 = drawCard(); const c2 = drawCard();
-                    if (c1) player.hand.push(c1); if (c2) player.hand.push(c2);
-                    log(`${player.name} 摸了两张牌`); refreshUI(); gameSetTimeout(() => advanceToNextPhase(), 500);
-                }
-            } else if (currentPhase === '出牌阶段') {
-                const player = players[currentPlayerIndex];
-                // 令：醉夢（其他角色的出牌阶段开始时）
-                try { zuiMengOnPlayPhaseStart(player); } catch (e) { console.error('[zuiMeng]', e); }
-                if (!player.isHuman) gameSetTimeout(() => aiPlayPhase(player), 1000);
-            } else if (currentPhase === '弃牌阶段') {
-                const player = players[currentPlayerIndex];
-                const needDiscard = Math.max(0, countHandForLimit(player) - getHandLimit(player));
-                if (!player.isHuman) { aiDiscardPhase(player); gameSetTimeout(() => advanceToNextPhase(), 1000); }
-                else if (needDiscard === 0) {
-                    // 人类且无需弃牌（例如祭风卧龙手牌上限为∞）→ 自动进入结束阶段，避免停在弃牌阶段
-                    refreshUI();
-                    gameSetTimeout(() => advanceToNextPhase(), 600);
-                }
-            } else if (currentPhase === '结束阶段') {
-                enterEndPhase();
+            enterPhaseActions();
+        }
+    }
+
+    // 进入阶段后的实际动作（孙悟空·闹天在阶段开始时先执行一个未选择过的选项）
+    function enterPhaseActions() {
+        const _swkPlayer = players[currentPlayerIndex];
+        if (_swkPlayer && _swkPlayer.isAlive && hasSkill(_swkPlayer, 'naoTian') && _swkPlayer._naoTianActive
+            && ['判定阶段', '摸牌阶段', '出牌阶段', '弃牌阶段', '结束阶段'].indexOf(currentPhase) !== -1) {
+            const _swkKey = turnCounter + ':' + currentPhase;
+            if (_swkPlayer._naoTianPhaseKey !== _swkKey) {
+                _swkPlayer._naoTianPhaseKey = _swkKey;
+                naoTianPhaseStep(_swkPlayer).then(() => { if (gameStarted) gameSetTimeout(() => enterPhaseActions(), 300); });
+                return;
             }
+        }
+        discardSelectedCards = [];
+        refreshUI();
+        if (currentPhase === '判定阶段') {
+            const player = players[currentPlayerIndex];
+            const judgeable = player.judgeArea.filter(c => c.name === '闪电' || c.name === '乐不思蜀' || c.name === '兵粮寸断');
+            if (judgeable.length > 0) { doJudge(player); } else { gameSetTimeout(() => advanceToNextPhase(), 500); }
+        } else if (currentPhase === '摸牌阶段') {
+            const player = players[currentPlayerIndex];
+            // 封天：本回合首次摸牌 → 视为对其使用【杀】
+            if (player.fengTianMark) fengTianCheck(player, 'draw');
+            if (mingHongCancel(player, 'draw')) {
+                gameSetTimeout(() => advanceToNextPhase(), 500);
+            } else {
+                if (hasSkill(player, 'jiQiao')) jiQiaoDrawTricks(player);
+                const drawCount = hasSkill(player, 'SR') ? 3 : 2;
+                for (let i = 0; i < drawCount; i++) { const cc = drawCard(); if (cc) player.hand.push(cc); }
+                log(`${player.name} 摸了${drawCount}张牌`); refreshUI(); gameSetTimeout(() => advanceToNextPhase(), 500);
+            }
+        } else if (currentPhase === '出牌阶段') {
+            const player = players[currentPlayerIndex];
+            // 令：醉夢（其他角色的出牌阶段开始时）
+            try { zuiMengOnPlayPhaseStart(player); } catch (e) { console.error('[zuiMeng]', e); }
+            if (!player.isHuman) gameSetTimeout(() => aiPlayPhase(player), 1000);
+        } else if (currentPhase === '弃牌阶段') {
+            const player = players[currentPlayerIndex];
+            const needDiscard = Math.max(0, countHandForLimit(player) - getHandLimit(player));
+            if (!player.isHuman) { aiDiscardPhase(player); gameSetTimeout(() => advanceToNextPhase(), 1000); }
+            else if (needDiscard === 0) {
+                // 人类且无需弃牌（例如祭风卧龙手牌上限为∞）→ 自动进入结束阶段，避免停在弃牌阶段
+                refreshUI();
+                gameSetTimeout(() => advanceToNextPhase(), 600);
+            }
+        } else if (currentPhase === '结束阶段') {
+            enterEndPhase();
         }
     }
 
@@ -4894,6 +5070,24 @@
         io.emit({ t: 'phase', phase: currentPhase, seat: currentPlayerIndex });
         refreshUI();
         const fp = players[currentPlayerIndex];
+        // 孙悟空·闹天：结束阶段也要执行一个未选择过的选项（否则五个选项一回合跑不完）
+        if (fp && fp.isAlive && hasSkill(fp, 'naoTian') && fp._naoTianActive) {
+            const _swkEndKey = turnCounter + ':结束阶段';
+            if (fp._naoTianPhaseKey !== _swkEndKey) {
+                fp._naoTianPhaseKey = _swkEndKey;
+                naoTianPhaseStep(fp).then(() => { if (gameStarted) gameSetTimeout(() => enterEndPhase(), 300); });
+                return;
+            }
+        }
+        // 孙悟空·金睛：结束阶段执行准备阶段未选择的另一项
+        if (fp && fp.isAlive && hasSkill(fp, 'jinJing') && fp._jinJingEndKey !== turnCounter && fp._jinJingChoice) {
+            fp._jinJingEndKey = turnCounter;
+            const _jjOther = fp._jinJingChoice === 1 ? 2 : 1;
+            if (_jjOther === 1) { const X = jinJingFieldCards().length; for (let i = 0; i < X; i++) { const c = drawCard(); if (c) fp.hand.push(c); } log(`金睛：${fp.name} 摸 ${X} 张牌`); }
+            else { const n = jinJingDiscardShown(); log(`金睛：${fp.name} 弃置了场上 ${n} 张展示过的牌`); }
+            fp._jinJingChoice = 0;
+            refreshUI();
+        }
         // 结束阶段：风起（自己）→ 狂化（别人距离1）→ 结束回合
         const afterEndPhaseSkills = () => {
             // 质检：结束阶段
@@ -5036,6 +5230,7 @@
             p._longTengDoneTurn = false;     // 龙腾准备阶段标记
             p._shenJinPrepDone = false;      // 仇志准备阶段标记
             p.usedRanLie = false; p.usedYanFeng = false; p.usedJueYan = false;   // 妖沈烬：使命技每回合限一次
+            p.yaoWuUsedThisTurn = 0; p._yaoWuPrepTurn = -1; p.yangWeiUsedThisTurn = false; p.damagePlusThisTurn = 0;   // SR华雄：每回合状态
             p.duoWeiUsedThisTurn = false;    // 夺位每回合限一次
             p.weiShuiUsedThisTurn = false;   // 渭水每回合限一次
             p.chuiFengUsed = {}; p._aiChuiFengTries = 0; // 吹锋：每回合每牌名限一次
@@ -5210,9 +5405,11 @@
                 // 弃置了自己的牌且其中没有【杀】→ 自己也失去1点体力
                 if (ownDiscarded.length > 0 && !ownDiscarded.some(c => SHA_NAMES.includes(c.name))) {
                     log(`天涛：${player.name} 弃置的自己的牌中没有【杀】，失去1点体力`);
-                    player.hp -= 1;
-                    notifyHpLost(player, 1, { type: 'loss' });
-                    if (player.hp <= 0) startDyingCheck(player);
+                    if (!tongTouPreventLoss(player, '失去 1 点体力')) {
+                        player.hp -= 1;
+                        notifyHpLost(player, 1, { type: 'loss' });
+                        if (player.hp <= 0) startDyingCheck(player);
+                    }
                     refreshUI();
                 }
                 const others = players.filter(p => p.isAlive && p.id !== player.id);
@@ -5266,7 +5463,7 @@
                         }
                         if (discardedCard) {
                             log(`${player.name} 弃置 ${target.name} 的 ${discardedCard.name}`);
-                            if (!SHA_NAMES.includes(discardedCard.name)) { log(`天涛：${target.name} 被弃置非【杀】的牌，失去1点体力`); target.hp -= 1; notifyHpLost(target, 1, { type: 'loss' }); if (target.hp <= 0) startDyingCheck(target); }
+                            if (!SHA_NAMES.includes(discardedCard.name)) { log(`天涛：${target.name} 被弃置非【杀】的牌，失去1点体力`); if (!tongTouPreventLoss(target, '失去 1 点体力')) { target.hp -= 1; notifyHpLost(target, 1, { type: 'loss' }); if (target.hp <= 0) startDyingCheck(target); } }
                         } else {
                             log(`${player.name} 未能弃置 ${target.name} 的${zone === 'hand' ? '手牌' : zone === 'equip' ? '装备' : '判定'}区牌`);
                         }
@@ -5753,6 +5950,7 @@
                 seats.forEach(seat => {
                     const t = players[seat];
                     if (!t || !t.isAlive) return;
+                    if (tongTouPreventLoss(t, '失去 1 点体力')) return;
                     t.hp -= 1;
                     log(`涛进：${self.name} 令 ${t.name} 失去1点体力`);
                     if (t.hp <= 0) startDyingCheck(t);
@@ -5850,7 +6048,7 @@
         next();
     }
 
-    function doDamage(target, amount, damageType, attacker, instant, fxKind) {
+    function doDamage(target, amount, damageType, attacker, instant, fxKind, dmgTag) {
         if (!target.isAlive) return;
         // 搏烈：令下一处伤害无效
         if (lieSuppressNextDamage) {
@@ -5897,18 +6095,34 @@
         });
         // 保持原有视觉契约：特效先播，DAMAGE_FX_MS 之后才真正掉血
         // 注意用 afterRaw：掉血不能被"正在等待输入"的暂停无限推迟
-        if (instant) { applyDamage(target, amount, damageType, attacker); return; }
-        io.afterRaw(DAMAGE_FX_MS, () => applyDamage(target, amount, damageType, attacker));
+        if (instant) { applyDamage(target, amount, damageType, attacker, dmgTag); return; }
+        io.afterRaw(DAMAGE_FX_MS, () => applyDamage(target, amount, damageType, attacker, dmgTag));
     }
 
     // 真正结算伤害（受击特效播放完毕后调用）
-    function applyDamage(target, amount, damageType, attacker) {
+    function applyDamage(target, amount, damageType, attacker, dmgTag) {
         if (!target || !target.isAlive) return;
+        // 孙悟空·铜头：受到伤害时改为摸一张牌并标记之
+        if (hasSkill(target, 'tongTou')) {
+            const _ttc = drawCard();
+            if (_ttc) { _ttc._tongTouMark = true; target.hand.push(_ttc); }
+            log(`铜头：${target.name} 受到伤害时改为摸一张牌并标记之`);
+            refreshUI();
+            return;
+        }
         let finalAmount = amount;
+        let _xianNiangBonus = false;
+        if (attacker && attacker._xianNiangBonus) { attacker._xianNiangBonus = false; _xianNiangBonus = true; }
         if (damageType === 'fire' && hasArmor(target, '藤甲')) { if (!attacker || !isQingGang(attacker)) { finalAmount += 1; log(`${target.name} 藤甲生效，火焰伤害+1`); } }
         if (finalAmount > 1 && hasArmor(target, '白银狮子')) { if (!attacker || !isQingGang(attacker)) { log(`${target.name} 白银狮子生效，伤害减为1点`); finalAmount = 1; } }
         // 情势（选项1）：本张牌的伤害 +1（在所有修正之后结算）
         if (qingShiBonus) { qingShiBonus = false; finalAmount += 1; log('情势：本张牌的伤害 +1'); }
+        // 揚威：本回合造成的伤害 +1
+        if (attacker && attacker.damagePlusThisTurn) {
+            finalAmount += attacker.damagePlusThisTurn;
+            log(`揚威：${attacker.name} 本回合造成的伤害 +${attacker.damagePlusThisTurn}`);
+        }
+        if (_xianNiangBonus) { finalAmount += 1; log(`仙酿：${attacker.name} 的下一次伤害 +1`); }
         // 【护甲】：先扣护甲，护甲不足的部分才溢出到体力（护甲不能挡溢出伤害）
         if ((target.armor || 0) > 0) {
             const absorbed = Math.min(target.armor, finalAmount);
@@ -5919,6 +6133,12 @@
         }
         const _hpBefore = target.hp;
         target.hp -= finalAmount;
+        if (_xianNiangBonus && attacker && attacker.isAlive && target.hand && target.hand.length > 0) {
+            const _xnCnt = Math.min(finalAmount, target.hand.length);
+            const _xnGot = [];
+            for (let _xni = 0; _xni < _xnCnt; _xni++) { const _ri = Math.floor(io.rng() * target.hand.length); const _c = target.hand.splice(_ri, 1)[0]; if (_c) { attacker.hand.push(_c); _xnGot.push(_c); } }
+            if (_xnGot.length) log(`仙酿：${attacker.name} 获得了 ${target.name} 的 ${_xnGot.length} 张手牌`);
+        }
         refreshUI();   // 特效播完后刷新卡面，血量此时才下降
         showParticles(target, damageType || 'normal');
         log(`${target.name} 受到${finalAmount}点${damageType === 'fire' ? '火焰' : damageType === 'thunder' ? '雷电' : ''}伤害 (剩余${hpText(target.hp)}体力)`);
@@ -5984,9 +6204,141 @@
             chainedPlayers.delete(target.id);
             const others = players.filter(p => p.isAlive && chainedPlayers.has(p.id));
             others.forEach(p => chainedPlayers.delete(p.id));
-            others.forEach(p => doDamage(p, finalAmount, damageType, attacker));
+            others.forEach(p => doDamage(p, finalAmount, damageType, attacker, false, undefined, dmgTag));
         }
+        tryYangWei(target, attacker, dmgTag);
         if (target.hp <= 0) startDyingCheck(target);
+    }
+
+    // ===== SR华雄：耀武 / 揚威 =====
+    function yaoWuTargets(owner) {
+        return players.filter(p => p && p.isAlive && p.id !== owner.id && p.hand.length > 0);
+    }
+    function yaoWuCanUse(owner) {
+        return !!(owner && owner.isAlive && hasSkill(owner, 'yaoWu') && yaoWuTargets(owner).length > 0);
+    }
+    async function yaoWuUse(owner) {
+        if (!yaoWuCanUse(owner)) return false;
+        const drawn = drawCard();
+        if (drawn) owner.hand.push(drawn);
+        log(`耀武：${owner.name} 摸一张牌`);
+        refreshUI();
+        const targets = yaoWuTargets(owner);
+        if (!targets.length) return false;
+        let other;
+        if (owner.isHuman) {
+            const picked = await requestHumanChoice('耀武：选择一名其他角色（其将随机一张手牌当【决斗】对你使用）',
+                targets.map(p => ({ label: `${p.name}（手牌${p.hand.length}）`, value: p.id })), owner);
+            other = targets.find(p => p.id === picked) || targets[0];
+        } else {
+            other = aiBestEnemy(owner, p => p && p.isAlive && p.id !== owner.id && p.hand.length > 0) || targets[0];
+        }
+        if (!other || !other.hand.length) return false;
+        const idx = Math.floor(io.rng() * other.hand.length);
+        const card = other.hand[idx];
+        if (!card) return false;
+        other.hand.splice(idx, 1);
+        try { onCardLeaveHand(other, card); } catch (e) {}
+        try { onMagneticCardLeaveHand(other, card); } catch (e) {}
+        discardPile.push(card);
+        const isRed = cardIsRed(card);
+        log(`耀武：${other.name} 将【${card.suit}${card.point} ${card.name}】当【决斗】对 ${owner.name} 使用`);
+        refreshUI();
+        await resolveDuel(other, owner, { noShaId: other.id });
+        if (isRed) {
+            const c2 = drawCard();
+            if (c2) other.hand.push(c2);
+            log(`耀武：此【决斗】为红色，${other.name} 摸一张牌`);
+            refreshUI();
+        }
+        return true;
+    }
+    async function yaoWuTurnStart(owner) {
+        if (!yaoWuCanUse(owner)) return false;
+        let yes = true;
+        if (owner.isHuman) {
+            yes = await requestHumanChoice('耀武：是否发动？（摸一张牌，令一名其他角色将随机一张手牌当【决斗】对你使用）', [
+                { label: '发动', value: true }, { label: '不发动', value: false }
+            ], owner);
+            if (yes === undefined) yes = false;
+        }
+        if (!yes) return false;
+        return await yaoWuUse(owner);
+    }
+    async function yaoWuActivateUI() {
+        const cur = players[currentPlayerIndex];
+        if (!cur || !cur.isHuman || !hasSkill(cur, 'yaoWu') || currentPhase !== '出牌阶段') return;
+        if ((cur.yaoWuUsedThisTurn || 0) >= cur.hp) { log('耀武：本回合发动次数已达上限'); return; }
+        if (!yaoWuCanUse(cur)) return;
+        const ok = await yaoWuUse(cur);
+        if (ok) cur.yaoWuUsedThisTurn = (cur.yaoWuUsedThisTurn || 0) + 1;
+        refreshUI();
+    }
+    function tryYangWei(target, attacker, dmgTag) {
+        if (dmgTag !== 'sha' && dmgTag !== 'duel') return;
+        if (!target || !attacker) return;
+        players.forEach(holder => {
+            if (!holder || !holder.isAlive || !hasSkill(holder, 'yangWei')) return;
+            if (holder.id === target.id) return;
+            if (holder.yangWeiUsedThisTurn || holder._yangWeiBusy) return;
+            holder.yangWeiUsedThisTurn = true;
+            holder._yangWeiBusy = true;
+            yangWeiTrigger(holder, target, attacker).then(() => { holder._yangWeiBusy = false; refreshUI(); })
+                .catch(e => { holder._yangWeiBusy = false; console.error('揚威出错', e); });
+        });
+    }
+    async function yangWeiTrigger(holder, target, attacker) {
+        let yes = true;
+        if (holder.isHuman) {
+            yes = await requestHumanChoice('揚威：是否发动？（令一名角色加1点体力上限、回复1点体力、摸两张牌，本回合造成的伤害+1）', [
+                { label: '发动', value: true }, { label: '不发动', value: false }
+            ], holder);
+            if (yes === undefined) yes = false;
+        }
+        if (!yes) return;
+        const alive = players.filter(p => p && p.isAlive);
+        let pick;
+        if (holder.isHuman) {
+            const picked = await requestHumanChoice('揚威：选择一名角色（加1点体力上限、回复1点体力、摸两张牌、本回合造成的伤害+1）',
+                alive.map(p => ({ label: p.name, value: p.id })), holder);
+            pick = alive.find(p => p.id === picked) || holder;
+        } else {
+            pick = holder.isAlive ? holder : alive[0];
+        }
+        if (!pick) return;
+        pick.maxHp = (pick.maxHp || 0) + 1;
+        pick.hp = Math.min(pick.maxHp, (pick.hp || 0) + 1);
+        for (let i = 0; i < 2; i++) { const cc = drawCard(); if (cc) pick.hand.push(cc); }
+        pick.damagePlusThisTurn = (pick.damagePlusThisTurn || 0) + 1;
+        log(`揚威：${holder.name} 令 ${pick.name} 体力上限+1、回复1点体力、摸两张牌，本回合造成的伤害+1`);
+        refreshUI();
+        if (attacker && attacker.id === holder.id) {
+            let yes2 = true;
+            if (holder.isHuman) {
+                yes2 = await requestHumanChoice('揚威：是否摸两张牌并对一名其他角色造成1点伤害？', [
+                    { label: '发动', value: true }, { label: '不发动', value: false }
+                ], holder);
+                if (yes2 === undefined) yes2 = false;
+            }
+            if (!yes2) return;
+            for (let i = 0; i < 2; i++) { const cc = drawCard(); if (cc) holder.hand.push(cc); }
+            log(`揚威：${holder.name} 摸两张牌`);
+            const others = players.filter(p => p && p.isAlive && p.id !== holder.id);
+            if (!others.length) { refreshUI(); return; }
+            let victim;
+            if (holder.isHuman) {
+                const picked = await requestHumanChoice('揚威：选择一名其他角色，对其造成1点伤害',
+                    others.map(p => ({ label: p.name, value: p.id })), holder);
+                victim = others.find(p => p.id === picked) || others[0];
+            } else {
+                victim = aiBestEnemy(holder, p => p && p.isAlive && p.id !== holder.id) || others[0];
+            }
+            if (victim) {
+                log(`揚威：${holder.name} 对 ${victim.name} 造成1点伤害`);
+                doDamage(victim, 1, 'normal', holder, true);
+            }
+        }
+        refreshUI();
     }
 
     // ===== 老靳：揽士 / 死猎 / 反天 =====
@@ -6330,6 +6682,10 @@
             if (xb && target.id === xb.id && user.id !== xb.id) {
                 tasks.push(() => triggerWanYe(xb, user));
             }
+            // 孙悟空·金睛：被其他角色指定为目标时观看其手牌并展示一张
+            if (target && user && target.id !== user.id && hasSkill(target, 'jinJing')) {
+                tasks.push(() => jinJingOnTargeted(target, user));
+            }
             // 翠竹剑：拥有者每回合第一次指定目标
             if (user.equipment.weapon && user.equipment.weapon.name === '翠竹剑' && !user.cuiZhuTriggeredThisTurn) {
                 tasks.push(() => {
@@ -6374,7 +6730,7 @@
                 let wuxieCount = 0;
             const userLabel = user ? user.name : '系统';
             const askRound = () => {
-                const candidates = players.filter(p => p.isAlive && getUsableWuxie(p).length > 0 && !fuHaiBlocksResponse(p, user) && !taoJinBlocksResponse(p, user) && !p._jueYanNoResponse);
+                const candidates = players.filter(p => p.isAlive && getUsableWuxie(p).length > 0 && !fuHaiBlocksResponse(p, user) && !taoJinBlocksResponse(p, user) && !p._jueYanNoResponse && !(user && hasSkill(user, 'jiQiao') && p.id !== user.id));
                 if (candidates.length === 0) { finish(); return; }
                 let i = 0;
                 const nextCandidate = () => {
@@ -7020,13 +7376,15 @@
                     { label: '拒绝归还（失去1体力 + 获得格定）', value: 'refuse' }
                 ], player).then(function (choice) {
                     if (choice !== 'return') {
-                        player.hp -= 1;
-                        log(`自問：${player.name} 拒绝归还，失去 1 点体力`);
+                        if (!tongTouPreventLoss(player, '失去 1 点体力')) {
+                            player.hp -= 1;
+                            log(`自問：${player.name} 拒绝归还，失去 1 点体力`);
+                            notifyHpLost(player, 1, { type: 'skill', source: null });
+                        }
                         if (!hasSkill(player, 'geDing')) {
                             player.skills.push('geDing');
                             log(`自問：${player.name} 获得了【格定】`);
                         }
-                        notifyHpLost(player, 1, { type: 'skill', source: null });
                         refreshUI();
                         return;
                     }
@@ -7482,7 +7840,7 @@
             if (!t) return;
             self.usedYingBaThisTurn = true;
             log(`${self.name} 发动【英霸】，选择 ${t.name}`);
-            t.hp -= 1;
+            if (!tongTouPreventLoss(t, '失去 1 点体力')) t.hp -= 1;
             t.maxHp = Math.max(1, t.maxHp - 1);
             addPingDingMark(t, 1);
             self.maxHp = Math.max(1, self.maxHp - 1);
@@ -7681,7 +8039,7 @@
                 const doYingBa = () => {
                     player.usedYingBaThisTurn = true;
                     log(`${player.name} 发动【英霸】，选择 ${t.name}`);
-                    t.hp -= 1;
+                    if (!tongTouPreventLoss(t, '失去 1 点体力')) t.hp -= 1;
                     t.maxHp = Math.max(1, t.maxHp - 1);
                     addPingDingMark(t, 1);
                     player.maxHp = Math.max(1, player.maxHp - 1);
@@ -8122,6 +8480,19 @@
         }
         player.cardsUsedCount = (player.cardsUsedCount || 0) + 1;
         player.pingDingUsedCards = (player.pingDingUsedCards || 0) + 1;
+        // 孙悟空·金箍：锁定技，本回合能结算的牌数 = 已损失体力；使用体力张牌后回合结束（跳过剩余阶段）
+        if (player && player.isAlive && hasSkill(player, 'jinGu') && (player.cardsUsedCount || 0) >= player.hp) {
+            gameSetTimeout(() => {
+                if (!gameStarted) return;
+                if (players[currentPlayerIndex] !== player || !player.isAlive) return;
+                if (currentPhase === '出牌阶段') {
+                    log(`金箍：${player.name} 本回合已使用 ${player.cardsUsedCount} 张牌（体力 ${player.hp}），回合结束`);
+                    // 回合强制结束时也触发铜头的失去体力；这个专属体流不能被铜头防止
+                    if (hasSkill(player, 'tongTou')) tongTouEndPlay(player, { forceLoss: true });
+                    currentPhase = '结束阶段'; enterEndPhase();
+                }
+            }, 600);
+        }
         // 武诸葛·情势：AI 使用牌时自动判断发动（人类在 useSelectedCard 里单独触发）
         if (player && !player.isHuman && hasSkill(player, 'qingShi')) qingShiTry(player, usedCard);
         lieNegateDeclined = null;   // 搏烈：新的一张牌，允许重新询问
@@ -8146,6 +8517,8 @@
         shuJueOnCardUsed(player, isSelfTarget, targetIds);
         // 陈中江：清颂（指定唯一目标时比较体力上限与手牌数）
         qingSongOnCardUsed(player, targetIds);
+        // 传说黄月英：灵心（使用锦囊牌时摸一张并从牌堆随机获得一张基本牌）
+        try { lingXinOnCardUsed(player, usedCard); } catch (e) { console.error('[lingXin]', e); }
         // 曹秀康：投颂（每使用两张类别不同的牌触发）
         touSongOnCardUsed(player, usedCard);
         // 异沈烬：神喝（每回合每种花色首次使用牌时）
@@ -8391,6 +8764,7 @@
                 if (taoJinBlocksResponse(target, user)) { log(`涛进：${target.name} 不能响应 ${user.name} 的【杀】`); afterHit(wineBonus); return; }
                 if (target._jueYanNoResponse) { log(`绝焰：${target.name} 不能响应 ${user.name} 的【${shaName}】`); afterHit(wineBonus); return; }
                 if (cuiZhuNoShan) { log(`【杀·命中】${target.name} 因翠竹剑无法响应（不询问出闪）`); afterHit(wineBonus); return; }
+                if (hasSkill(user, 'jiQiao') && target.id !== user.id) { log(`机巧：${target.name} 不能响应 ${user.name} 的【${shaName}】`); afterHit(wineBonus); return; }
                 const shanCount = target.hand.filter(c => (c.name === '闪' || (c.isFu && c.fu === '闪')) && canUseAsOriginal(target, c)).length;
                 log(`【杀·出闪询问】${user.name} → ${target.name}（其手牌可用【闪】${shanCount} 张）`);
                 currentShanAttacker = user;   // 极剿：记录本次【杀】的使用者
@@ -8480,7 +8854,7 @@
                     log(`斩月：对 ${target.name} 造成其一半体力（向上取整 ${dmg}）的伤害`);
                 }
                 log(`【杀·出伤害】${user.name} → ${target.name} ${dmg} 点${shaCard && shaCard._shenShaApplied ? '（神杀追加的第N刀）' : ''}${shaCard && shaCard._fromFengTian ? '（封天）' : ''}${shaCard && shaCard._zhanYue ? '（斩月）' : ''}`);
-                doDamage(target, dmg, damageType, user, false, (shaCard && shaCard._whiteFx) ? 'white' : undefined);
+                doDamage(target, dmg, damageType, user, false, (shaCard && shaCard._whiteFx) ? 'white' : undefined, 'sha');
                 if (hasWeapon(user, '麒麟弓')) {
                     const horses = [];
                     if (target.equipment.jia1) horses.push({ slot: 'jia1', card: target.equipment.jia1 });
@@ -8505,7 +8879,7 @@
         });
     }
 
-    async function resolveDuel(user, target) {
+    async function resolveDuel(user, target, duelOpts = {}) {
         await onTargeted(user, target, '决斗');
         return new Promise((resolve) => {
             log(`${user.name} 对 ${target.name} 发起决斗`);
@@ -8513,21 +8887,33 @@
             let opponent = user;
             const step = () => {
                 if (!current.isAlive || !opponent.isAlive) { resolve(); return; }
+                if (duelOpts && duelOpts.noShaId !== undefined && current.id === duelOpts.noShaId) {
+                    log(`耀武：${current.name} 不能打出【杀】响应此【决斗】`);
+                    doDamage(current, 1, 'normal', opponent, false, undefined, 'duel');
+                    kuangHuaOnDuelDamage(opponent, current);
+                    resolve(); return;
+                }
                 if (fuHaiBlocksResponse(current, opponent)) {
                     log(`覆海：${current.name} 有「平定」标记，不能响应 ${opponent.name} 的【决斗】`);
-                    doDamage(current, 1, 'normal', opponent);
+                    doDamage(current, 1, 'normal', opponent, false, undefined, 'duel');
                     kuangHuaOnDuelDamage(opponent, current);
                     resolve(); return;
                 }
                 if (taoJinBlocksResponse(current, opponent)) {
                     log(`涛进：${current.name} 不能响应 ${opponent.name} 的【决斗】`);
-                    doDamage(current, 1, 'normal', opponent);
+                    doDamage(current, 1, 'normal', opponent, false, undefined, 'duel');
+                    kuangHuaOnDuelDamage(opponent, current);
+                    resolve(); return;
+                }
+                if (hasSkill(user, 'jiQiao') && current.id !== user.id) {
+                    log(`机巧：${current.name} 不能打出【杀】响应 ${user.name} 的【决斗】`);
+                    doDamage(current, 1, 'normal', opponent, false, undefined, 'duel');
                     kuangHuaOnDuelDamage(opponent, current);
                     resolve(); return;
                 }
                 if (current._jueYanNoResponse) {
                     log(`绝焰：${current.name} 不能响应 ${opponent.name} 的【决斗】`);
-                    doDamage(current, 1, 'normal', opponent);
+                    doDamage(current, 1, 'normal', opponent, false, undefined, 'duel');
                     kuangHuaOnDuelDamage(opponent, current);
                     resolve(); return;
                 }
@@ -8535,7 +8921,7 @@
                 // 对手向妖沈烬发起的决斗由妖沈烬输，妖沈烬向对手发起的决斗由对手输，从而双方都受伤
                 if (yaoYanFengCtx && (user.id === yaoYanFengCtx.selfId || user.id === yaoYanFengCtx.tId) && current.id === target.id) {
                     log(`${current.name} 故意不打出【杀】（炎锋决斗）`);
-                    doDamage(current, 1, 'normal', opponent);
+                    doDamage(current, 1, 'normal', opponent, false, undefined, 'duel');
                     kuangHuaOnDuelDamage(opponent, current);
                     resolve(); return;
                 }
@@ -8543,7 +8929,7 @@
                     if (card) { log(`${current.name} 打出【${card.name}】`); [current, opponent] = [opponent, current]; refreshUI(); gameSetTimeout(step, 400); }
                     else {
                         log(`${current.name} 未打出【杀】`);
-                        doDamage(current, 1, 'normal', opponent);
+                        doDamage(current, 1, 'normal', opponent, false, undefined, 'duel');
                         // 程浩志·狂化：决斗造成伤害 → 摸牌并翻面
                         kuangHuaOnDuelDamage(opponent, current);
                         resolve();
@@ -8570,6 +8956,7 @@
                         if (negated) { refreshUI(); gameSetTimeout(next, 400); return; }
                         if (fuHaiBlocksResponse(p, user)) { log(`覆海：${p.name} 有「平定」标记，不能响应 ${user.name} 的【${cardName}】`); doDamage(p, 1, 'normal', user); refreshUI(); gameSetTimeout(next, 400); return; }
                         if (taoJinBlocksResponse(p, user)) { log(`涛进：${p.name} 不能响应 ${user.name} 的【${cardName}】`); doDamage(p, 1, 'normal', user); refreshUI(); gameSetTimeout(next, 400); return; }
+                        if (hasSkill(user, 'jiQiao')) { log(`机巧：${p.name} 不能响应 ${user.name} 的【${cardName}】`); doDamage(p, 1, 'normal', user); refreshUI(); gameSetTimeout(next, 400); return; }
                         if (p._jueYanNoResponse) { log(`绝焰：${p.name} 不能响应 ${user.name} 的【${cardName}】`); doDamage(p, 1, 'normal', user); refreshUI(); gameSetTimeout(next, 400); return; }
                         const reason = `${user.name} 使用【${cardName}】，请打出【${needLabel}】`;
                         askResponse(p, needCards, reason).then(card => {
@@ -8619,6 +9006,7 @@
                 if (!T) { resolve(); return; }
                 log(`借刀杀人：令 ${A.name} 对 ${T.name} 使用杀`);
                 const decide = () => new Promise(rt => {
+                    if (hasSkill(user, 'jiQiao') && A.id !== user.id) { log(`机巧：${A.name} 不能打出【杀】响应 ${user.name} 的【借刀杀人】`); rt(false); return; }
                     if (A.isHuman) {
                         const hasSha = A.hand.some(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(A, c));
                         if (!hasSha) { rt(false); return; }
@@ -8704,6 +9092,7 @@
             if (isLuanFengTurn()) { log(`鸾凤回合内禁止弃牌，火攻对 ${target.name} 无效`); resolve(); return; }
             askWuxie('火攻', target, user, 'negative').then(negated => {
                 if (negated) { resolve(); return; }
+                if (hasSkill(user, 'jiQiao') && target.id !== user.id) { log(`机巧：${target.name} 不能响应 ${user.name} 的【火攻】`); resolve(); return; }
                 if (user === target && !user.isHuman) { log(`${user.name} 对自身使用火攻，只用于触发效果，不弃牌造成伤害`); resolve(); return; }
                 if (!target.isAlive || target.hand.length === 0) { resolve(); return; }
                 const showPromise = target.isHuman
@@ -8863,7 +9252,7 @@
         // 武诸葛·智哲（每局一次）
         if (hasSkill(player, 'zhiZhe') && !player.usedZhiZhe && aiZhiZheChoice(player)) { zhiZhe(); return true; }
         // zzk·搏烈（2 点蓄力）
-        if (hasSkill(player, 'boLie') && (player.lieCharge || 0) >= 2 && others.length > 0) { boLieSpendTwo(); return true; }
+            if (hasSkill(player, 'boLie') && (player.lieCharge || 0) >= 2 && boLieAiSealCandidates(player).length > 0) { boLieSpendTwo(); return true; }
         // 陈中江·极剿
         if (hasSkill(player, 'jiJiao') && !player.jiJiaoUsedThisTurn && player.hand.length > 0 && others.length > 0) { jiJiao(); return true; }
         // 妖沈烬：按专用顺序（绝焰/炎锋/燃烈）
@@ -8898,7 +9287,7 @@
         if (player.hp < player.maxHp) {
             log(`${player.name} 将【${sha.name}】当作【桃】使用`);
             if (mingHongCancel(player, 'heal')) { /* 明洪：回复被取消 */ }
-            else if (player.hp < player.maxHp) { player.hp = Math.min(player.maxHp, player.hp + 1); log('回复一点体力'); triggerFengLiao(player, player, 1); }
+            else if (player.hp < player.maxHp) { jinGuHeal(player); log('回复一点体力'); triggerFengLiao(player, player, 1); }
             onCardUsed(player, true, sha, [player.id]);
             refreshUI();
             return true;
@@ -8907,9 +9296,7 @@
         onCardUsed(player, true, sha, [player.id]);
         askWuxie('无中生有', player, player, 'positive').then(negated => {
             if (!negated) {
-                const c1 = drawCard(); const c2 = drawCard();
-                if (c1) player.hand.push(c1);
-                if (c2) player.hand.push(c2);
+                jinGuDraw2(player);
                 triggerFengLiao(player, player, 1);
             }
             refreshUI();
@@ -9125,9 +9512,7 @@
             onCardUsed(player, true, wz, [player.id]);
             askWuxie('无中生有', player, player, 'positive').then(negated => {
                 if (!negated) {
-                    const c1 = drawCard(); const c2 = drawCard();
-                    if (c1) player.hand.push(c1);
-                    if (c2) player.hand.push(c2);
+                    jinGuDraw2(player);
                     triggerFengLiao(player, player, 1);
                 }
                 refreshUI();
@@ -9136,7 +9521,7 @@
             return;
         }
         // 顺手牵羊：距离 1 以内的其他角色（优先敌人，不要求不同阵营）
-        const ssTargets = players.filter(p => p.isAlive && p.id !== player.id && getDistance(player, p) <= 1 && !pingDingBlocksTarget(player, p))
+        const ssTargets = players.filter(p => p.isAlive && p.id !== player.id && (hasSkill(player, 'jiQiao') || getDistance(player, p) <= 1) && !pingDingBlocksTarget(player, p))
             .sort((a, b) => ((aiIsEnemy(player, b) ? 1 : 0) - (aiIsEnemy(player, a) ? 1 : 0)));
         if (aiSingleTargetTricks(player, ssTargets, 'shun')) return;
         advanceToNextPhase();
@@ -9165,13 +9550,13 @@
             }
         }
         // 酒
-        if (!wineUsedThisTurn) {
+        if (!wineUsedThisTurn || lingXinWineOnly(player)) {
             const hasSha = player.hand.some(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(player, c));
             const ji = player.hand.findIndex(c => c.name === '酒' && canUseAsOriginal(player, c));
             if ((hasSha || hasSkill(player, 'hanMo')) && ji !== -1) {
                 const jiu = player.hand.splice(ji, 1)[0];
                 discardPile.push(jiu); recordDiscard(player, jiu);
-                player.wineBuff = true; wineUsedThisTurn = true;
+                player.wineBuff = true; if (!jiu._lingXinBasic) wineUsedThisTurn = true;
                 log(`${player.name} 使用酒，下一张杀伤害+1`);
                 triggerFengLiao(player, player, 1);
                 if (hasSkill(player, 'hanMo')) { try { hanMoTrigger(player); } catch (e) {} } onCardUsed(player, true, jiu, [player.id]);
@@ -9188,9 +9573,7 @@
             onCardUsed(player, true, wz, [player.id]);
             askWuxie('无中生有', player, player, 'positive').then(negated => {
                 if (!negated) {
-                    const c1 = drawCard(); const c2 = drawCard();
-                    if (c1) player.hand.push(c1);
-                    if (c2) player.hand.push(c2);
+                    jinGuDraw2(player);
                     triggerFengLiao(player, player, 1);
                 }
                 refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800);
@@ -9225,6 +9608,264 @@
         return true;
     }
 
+    // ===== 孙悟空：闹天 / 铜头 / 金睛 / 金箍 =====
+    function swkTaoAsTrickActive(p) { return !!(p && p._naoTianTaoTrickKey && p._naoTianTaoTrickKey === (turnCounter + ':' + currentPhase)); }
+    function swkXianNiangActive(p) { return !!(p && p._naoTianXianNiangKey && p._naoTianXianNiangKey === (turnCounter + ':' + currentPhase)); }
+    // 孙悟空·金箍：你的牌会像“神杀”那样重复结算，次数 = 已损失体力（至少 1 次）
+    // 孙悟空·铜头：受到伤害/失去体力时改为摸一张牌并标记之（返回 true 表示已防止这次体力变化）
+    function tongTouPreventLoss(target, label) {
+        if (!target || !target.isAlive || !hasSkill(target, 'tongTou')) return false;
+        const _ttc = drawCard();
+        if (_ttc) { _ttc._tongTouMark = true; target.hand.push(_ttc); }
+        log(`铜头：${target.name} ${label || '失去体力'}时改为摸一张牌并标记之`);
+        refreshUI();
+        return true;
+    }
+    function jinGuResolutionTimes(p) {
+        if (!p || !hasSkill(p, 'jinGu')) return 1;
+        return Math.max(1, (p.maxHp || 0) - (p.hp || 0));
+    }
+    // 无中生有：按金箍次数重复摸牌
+    function jinGuHeal(owner) {
+        let healed = 0;
+        const times = jinGuResolutionTimes(owner);
+        for (let i = 0; i < times && owner.hp < owner.maxHp; i++) { owner.hp = Math.min(owner.maxHp, owner.hp + 1); healed++; }
+        return healed;
+    }
+    // 无中生有：按金箍次数重复摸牌
+    function jinGuHeal(owner) {
+        let healed = 0;
+        const times = jinGuResolutionTimes(owner);
+        for (let i = 0; i < times && owner.hp < owner.maxHp; i++) { owner.hp = Math.min(owner.maxHp, owner.hp + 1); healed++; }
+        return healed;
+    }
+    // 无中生有：按金箍次数重复摸牌
+    function jinGuDraw2(owner) {
+        const times = jinGuResolutionTimes(owner);
+        for (let i = 0; i < times; i++) {
+            const c1 = drawCard(), c2 = drawCard();
+            if (c1) owner.hand.push(c1);
+            if (c2) owner.hand.push(c2);
+        }
+    }
+    // 金箍：这个结算入口对应的牌名（用于 AI 判断是否值得多次结算）
+    function jinGuWrappedName(orig, args) {
+        try {
+            if (orig.name === 'resolveSha') return (args[2] && args[2].name) || '杀';
+            if (orig.name === 'resolveDuel') return '决斗';
+            if (orig.name === 'useHuoGong') return (args[2] && args[2].name) || '火攻';
+            if (orig.name === 'resolveAreaEffect') return (typeof args[1] === 'string' ? args[1] : ((args[1] && args[1].name) || (args[2] && args[2].name))) || '';
+            if (orig.name === 'useWuGu') return '五谷丰登';
+            if (orig.name === 'useTaoYuan') return '桃园结义';
+            if (orig.name === 'useJieDao') return '借刀杀人';
+            if (orig.name === 'pickTargetCard') return '顺手牵羊';
+        } catch (e) {}
+        return '';
+    }
+    function aiJinGuWorthMulti(name) {
+        return ['无中生有', '顺手牵羊', '过河拆桥', '决斗', '火攻', '南蛮入侵', '万箭齐发', '借刀杀人', '五谷丰登', '桃园结义', '杀', '火杀', '雷杀'].indexOf(name) !== -1;
+    }
+    // 给结算函数包一层：使用者的牌按金箍二选一
+    //   1. 结算 已损失体力 次（至少 1 次）
+    //   2. 摸 已损失体力 张牌，此牌正常结算一次
+    function jinGuWrapEffect(orig) {
+        return function (...args) {
+            const user = args[0];
+            if (!user || !hasSkill(user, 'jinGu')) return orig.apply(this, args);
+            if (user._jinGuDepth > 0) return orig.apply(this, args);
+            const lost = Math.max(0, (user.maxHp || 0) - (user.hp || 0));
+            if (lost <= 0) return orig.apply(this, args);
+            const times = Math.max(1, lost);
+            const allAlive = () => args.every(a => {
+                if (!a) return true;
+                if (Array.isArray(a)) return a.every(x => !x || x.isAlive === undefined || x.isAlive);
+                return a.isAlive === undefined || a.isAlive;
+            });
+            const resetDepth = (v) => { user._jinGuDepth = 0; return v; };
+            const resetDepthErr = (e) => { user._jinGuDepth = 0; throw e; };
+            const runMulti = () => {
+                user._jinGuDepth = 1;
+                const once = () => Promise.resolve(orig.apply(this, args));
+                let chain = once();
+                for (let i = 1; i < times; i++) {
+                    chain = chain.then(() => {
+                        if (!allAlive()) return undefined;
+                        log(`金箍：${user.name} 的牌再次结算（第 ${i + 1}/${times} 次）`);
+                        return once();
+                    });
+                }
+                return chain.then(resetDepth, resetDepthErr);
+            };
+            const runDraw = () => {
+                user._jinGuDepth = 1;
+                for (let i = 0; i < lost; i++) { const c = drawCard(); if (c) user.hand.push(c); }
+                log(`金箍：${user.name} 选择摸 ${lost} 张牌，此牌正常结算一次`);
+                refreshUI();
+                return Promise.resolve(orig.apply(this, args)).then(resetDepth, resetDepthErr);
+            };
+            if (user.isHuman) {
+                return requestHumanChoice(`金箍：已损失体力 ${lost}，选择如何结算这张牌`, [
+                    { label: `1. 结算 ${times} 次`, value: 1 },
+                    { label: `2. 摸 ${lost} 张牌（此牌正常结算一次）`, value: 2 }
+                ], user).then(v => (v === 1 ? runMulti() : runDraw()));
+            }
+            return (times > 1 && aiJinGuWorthMulti(jinGuWrappedName(orig, args))) ? runMulti() : runDraw();
+        };
+    }
+    resolveSha = jinGuWrapEffect(resolveSha);
+    resolveDuel = jinGuWrapEffect(resolveDuel);
+    useHuoGong = jinGuWrapEffect(useHuoGong);
+    resolveAreaEffect = jinGuWrapEffect(resolveAreaEffect);
+    useWuGu = jinGuWrapEffect(useWuGu);
+    useTaoYuan = jinGuWrapEffect(useTaoYuan);
+    useJieDao = jinGuWrapEffect(useJieDao);
+    pickTargetCard = jinGuWrapEffect(pickTargetCard);
+    function naoTianActivate(p) {
+        if (!p) return;
+        p.naoTianUsed = true; p._naoTianActive = true; p._naoTianUsedOptions = []; p._naoTianPhaseKey = '';
+        log(`闹天：${p.name} 发动限定技【闹天】`);
+        refreshUI();
+    }
+    function naoTianEndProcess(p) {
+        p._naoTianActive = false;
+        ['tongTou', 'jinJing', 'jinGu'].forEach(id => { if (!hasSkill(p, id)) p.skills.push(id); });
+        log(`闹天：${p.name} 获得【铜头】【金睛】【金箍】`);
+        refreshUI();
+    }
+    function swkTakeRandomNamed(p, name, count) {
+        const cands = [];
+        players.forEach(o => { if (o && o.isAlive && o.id !== p.id) o.hand.forEach(c => { if (c && c.name === name) cands.push({ type: 'hand', owner: o, card: c }); }); });
+        deckPile.forEach(c => { if (c && c.name === name) cands.push({ type: 'deck', card: c }); });
+        shuffleArray(cands);
+        const got = [];
+        for (let i = 0; i < cands.length && got.length < count; i++) {
+            const it = cands[i];
+            if (it.type === 'hand') {
+                const idx = it.owner.hand.indexOf(it.card);
+                if (idx !== -1) { it.owner.hand.splice(idx, 1); onCardLeaveHand(it.owner, it.card); onMagneticCardLeaveHand(it.owner, it.card); p.hand.push(it.card); got.push(it.card); }
+            } else {
+                const idx = deckPile.indexOf(it.card);
+                if (idx !== -1) { deckPile.splice(idx, 1); p.hand.push(it.card); got.push(it.card); }
+            }
+        }
+        return got;
+    }
+    function naoTianPhaseStep(p) {
+        return new Promise(resolve => {
+            if (!p || !p.isAlive || !hasSkill(p, 'naoTian') || !p._naoTianActive) { resolve(); return; }
+            const allOpts = [1, 2, 3, 4, 5];
+            const used = p._naoTianUsedOptions || [];
+            const remaining = allOpts.filter(o => used.indexOf(o) === -1);
+            if (remaining.length === 0) { naoTianEndProcess(p); resolve(); return; }
+            const labels = { 1: '1. 随机从其他角色手牌和牌堆获得X张桃', 2: '2. 随机从其他角色手牌和牌堆获得X张酒', 3: '3. 本阶段内桃视为蟠桃、酒视为仙酿', 4: '4. 受到X点伤害', 5: '5. 弃置X张手牌并翻面' };
+            const finish = (opt) => {
+                const seq = used.length + 1;
+                const X = Math.min(seq, 3);
+                p._naoTianUsedOptions = used.concat([opt]);
+                if (opt === 1) { const got = swkTakeRandomNamed(p, '桃', X + 1); log(`闹天（${seq}，X=${X}）：${p.name} 获得了 ${got.length} 张【桃】（X+1）`); }
+                else if (opt === 2) { const got = swkTakeRandomNamed(p, '酒', X + 1); log(`闹天（${seq}，X=${X}）：${p.name} 获得了 ${got.length} 张【酒】（X+1）`); }
+                else if (opt === 3) { p._naoTianTaoTrickKey = turnCounter + ':' + currentPhase; p._naoTianXianNiangKey = turnCounter + ':' + currentPhase; log(`闹天（${seq}，X=${X}）：本阶段内 ${p.name} 的【桃】视为【蟠桃】，【酒】视为【仙酿】`); }
+                else if (opt === 4) { log(`闹天（${seq}，X=${X}）：${p.name} 受到 ${X} 点伤害`); if (p.isAlive) doDamage(p, X, 'normal', null, true); }
+                else if (opt === 5) {
+                    const doFlipAndEnd = () => {
+                        if (p.isAlive) flipPlayer(p, '闹天');
+                        if (p._naoTianUsedOptions.length >= 5) naoTianEndProcess(p);
+                        refreshUI(); resolve();
+                    };
+                    const cnt = Math.min(X, p.hand.length);
+                    if (cnt <= 0) { doFlipAndEnd(); return; }
+                    if (p.isHuman) {
+                        requestHumanMultiSelect(p, p.hand.slice(), cnt, `闹天：弃置 ${cnt} 张手牌`, false, 0).then(sel => {
+                            (sel || []).forEach(c => { const i = p.hand.indexOf(c); if (i !== -1) { p.hand.splice(i, 1); discardPile.push(c); recordDiscard(p, c); onCardLeaveHand(p, c); onMagneticCardLeaveHand(p, c); } });
+                            log(`闹天（${seq}，X=${X}）：${p.name} 弃置了 ${cnt} 张手牌并翻面`);
+                            doFlipAndEnd();
+                        });
+                    } else {
+                        const lower = p.hand.slice().sort((a, b) => aiCardValue(a) - aiCardValue(b)).slice(0, cnt);
+                        lower.forEach(c => { const i = p.hand.indexOf(c); if (i !== -1) { p.hand.splice(i, 1); discardPile.push(c); recordDiscard(p, c); onCardLeaveHand(p, c); onMagneticCardLeaveHand(p, c); } });
+                        log(`闹天（${seq}，X=${X}）：${p.name} 弃置了 ${cnt} 张手牌并翻面`);
+                        doFlipAndEnd();
+                    }
+                    return;
+                }
+                if (p._naoTianUsedOptions.length >= 5) naoTianEndProcess(p);
+                refreshUI(); resolve();
+            };
+            if (p.isHuman) {
+                requestHumanChoice(`闹天：选择本阶段要执行的一项（已用 ${used.join('、') || '无'}）`, remaining.map(o => ({ label: labels[o], value: o })), p).then(v => finish(remaining.indexOf(v) !== -1 ? v : remaining[0]));
+            } else {
+                const pick = remaining[0];
+                if (gameMode === 'ai') {
+                    aiDemoBusy = true;
+                    aiDemoChoice('闹天：选择本阶段要执行的一项', remaining.map(o => labels[o]), labels[pick]).catch(() => {}).then(() => { aiDemoBusy = false; finish(pick); });
+                } else finish(pick);
+            }
+        });
+    }
+    function tongTouEndPlay(p, opts) {
+        const forceEnd = !!(opts && opts.forceLoss);
+        const marked = p.hand.filter(c => c && c._tongTouMark);
+        if (!marked.length) return;
+        const n = marked.length;
+        marked.forEach(c => { c._tongTouMark = false; });
+        // 重铸所有带标记的牌：每张都弃置并摸一张（合计摸等量张牌），不再失去体力
+        marked.forEach(c => { if (p.hand.indexOf(c) !== -1) recastCard(p, c, true); });
+        log(`铜头：${forceEnd ? '回合强制结束' : '出牌阶段结束'}，${p.name} 重铸了 ${n} 张带标记的手牌并摸了 ${n} 张牌`);
+        refreshUI();
+    }
+    function jinJingFieldCards() {
+        const out = [];
+        players.forEach(p => {
+            if (!p) return;
+            p.hand.forEach(c => { if (c && c._jinJingShown) out.push({ p, kind: 'hand', card: c }); });
+            getAllEquipCards(p).forEach(e => { if (e && e.card && e.card._jinJingShown) out.push({ p, kind: 'equip', card: e.card, slot: e.slot }); });
+            p.judgeArea.forEach(c => { if (c && c._jinJingShown) out.push({ p, kind: 'judge', card: c }); });
+        });
+        return out;
+    }
+    function jinJingDiscardShown() {
+        let n = 0;
+        jinJingFieldCards().forEach(it => {
+            const p = it.p;
+            if (it.kind === 'hand') { const i = p.hand.indexOf(it.card); if (i !== -1) { p.hand.splice(i, 1); discardPile.push(it.card); recordDiscard(p, it.card); onCardLeaveHand(p, it.card); onMagneticCardLeaveHand(p, it.card); n++; } }
+            else if (it.kind === 'equip') { if (p.equipment[it.slot] === it.card) { const _old = removeEquip(p, it.slot); if (_old) { discardPile.push(_old); n++; } else if (p.equipment[it.slot] === it.card) { p.equipment[it.slot] = null; discardPile.push(it.card); n++; } } }
+            else if (it.kind === 'judge') { const i = p.judgeArea.indexOf(it.card); if (i !== -1) { p.judgeArea.splice(i, 1); discardPile.push(it.card); n++; } }
+        });
+        return n;
+    }
+    function jinJingOnTargeted(target, user) {
+        return new Promise(resolve => {
+            if (!user || user.id === target.id || !user.hand || user.hand.length === 0) { resolve(); return; }
+            const reveal = (idx) => {
+                let card = (idx >= 0 && idx < user.hand.length) ? user.hand[idx] : null;
+                if (!card) card = user.hand.find(c => !c._jinJingShown) || user.hand[0];
+                if (!card) { resolve(); return; }
+                card._jinJingShown = true;
+                log(`金睛：${target.name} 观看 ${user.name} 的手牌并展示 ${card.suit}${card.point} ${card.name}`);
+                refreshUI(); resolve();
+            };
+            if (target.isHuman) {
+                const options = user.hand.map((c, i) => ({ label: `${c.suit}${c.point} ${c.name}${c._jinJingShown ? '（已展示）' : ''}`, value: i }));
+                requestHumanChoice(`金睛：观看 ${user.name} 的手牌，选择展示一张`, options, target).then(v => reveal(typeof v === 'number' ? v : -1));
+            } else {
+                let idx = user.hand.findIndex(c => !c._jinJingShown);
+                if (idx === -1) idx = Math.floor(io.rng() * user.hand.length);
+                const card0 = user.hand[idx];
+                if (card0 && gameMode === 'ai') {
+                    aiDemoBusy = true;
+                    aiDemoChoiceCard(`金睛：${target.name} 观看 ${user.name} 的手牌并展示一张`, user.hand.slice(), card0).catch(() => {}).then(() => { aiDemoBusy = false; reveal(idx); });
+                } else reveal(idx);
+            }
+        });
+    }
+    function aiSunWuKongPlay(player, enemies) {
+        if (aiCommonPlay(player)) return;
+        if (aiSingleTargetTricks(player, enemies)) return;
+        if (aiCaoShaPlay(player, enemies)) return;
+        if (aiCaoPlayEquip(player)) return;
+        advanceToNextPhase();
+    }
+
     function aiPlayPhase(player) {
         if (!gameStarted) return;
         if (players[currentPlayerIndex] !== player) return;
@@ -9249,6 +9890,15 @@
             }
             // 姜小弟专属 AI 优先于通用 AI：留桃（桃数 > 体力时才吃桃）
             if (!player.isHuman && hasSkill(player, 'xingHun') && currentPhase === '出牌阶段' && aiJiangXiaoDiPlay(player)) return;
+            // SR华雄 AI：出牌阶段优先发动耀武（体力值大于已发动次数时）
+            if (!player.isHuman && currentPhase === '出牌阶段' && hasSkill(player, 'yaoWu')
+                && yaoWuCanUse(player) && (player.yaoWuUsedThisTurn || 0) < player.hp) {
+                yaoWuUse(player).then(ok => {
+                    if (ok) player.yaoWuUsedThisTurn = (player.yaoWuUsedThisTurn || 0) + 1;
+                    gameSetTimeout(() => aiPlayPhase(player), 800);
+                });
+                return;
+            }
             // 郭策的 AI：出牌阶段先发动英霸/慧识/辉逝
             if (!player.isHuman && currentPhase === '出牌阶段'
                 && (hasSkill(player, 'yingBa') || hasSkill(player, 'huiShi') || hasSkill(player, 'huiShi2') || hasSkill(player, 'zuoXing'))
@@ -9263,6 +9913,12 @@
             if (!player.isHuman && currentPhase === '出牌阶段' && aiChenZhongJiangSelfFirst(player)) return;
             // 野心家林梅 AI：杀只能当无中生有/桃，先把这些牌用掉
             if (!player.isHuman && currentPhase === '出牌阶段' && hasSkill(player, 'baiLian') && aiBaiLianPlay(player)) { gameSetTimeout(() => aiPlayPhase(player), 800); return; }
+            // 孙悟空 AI：闹天发动后不上装备，优先使用高质量牌
+            if (!player.isHuman && currentPhase === '出牌阶段' && hasSkill(player, 'naoTian') && player.naoTianUsed) {
+                const swkEnemies = players.filter(p => p.id !== player.id && p.isAlive && p.identity !== player.identity && !pingDingBlocksTarget(player, p));
+                aiSunWuKongPlay(player, swkEnemies);
+                return;
+            }
             if (!player.isHuman && currentPhase === '出牌阶段' && aiGeneralActive(player)) { gameSetTimeout(() => aiPlayPhase(player), 900); return; }
             // 戴维 AI：还能发动征拜时，不主动使用顺手牵羊/无中生有以外的牌
             if (!player.isHuman && currentPhase === '出牌阶段' && hasSkill(player, 'zhengBai') && aiDaiweiZhengBaiReady(player, player.hand)) {
@@ -9304,11 +9960,80 @@
                 aiLeBaiPlay(player, lbEnemies);
                 return;
             }
+            // 409 AI：装备 / 锦囊 / 基本（无装备时）交替使用（按上回合用过的牌类别）
+            if (!player.isHuman && hasSkill(player, 'quanKong') && currentPhase === '出牌阶段') {
+                const _409Enemies = players.filter(p => p.id !== player.id && p.isAlive && p.identity !== player.identity && !pingDingBlocksTarget(player, p));
+                if (_409Enemies.length > 0) {
+                    if (deckPile.length + discardPile.length < 10) {
+                        // 牌堆 + 弃牌堆不足 10 张：409 不再过牌/循环，转为纯进攻（杀/酒/决斗/南蛮/万箭/火攻）
+                        if (ai409PlayAttack(player, _409Enemies)) return;
+                        advanceToNextPhase();
+                        return;
+                    }
+                    if (ai409Play(player, _409Enemies)) return;
+                }
+            }
             if (aiCommonPlay(player)) return;
             const enemies = players.filter(p => p.id !== player.id && p.isAlive && p.identity !== player.identity && !pingDingBlocksTarget(player, p));
             if (isGeneral(player, '乐白易川')) { aiLeBaiPlay(player, enemies); }
             else { aiBaiBanPlay(player, enemies); }
         }, 500);
+    }
+
+    // ===== 409 AI：装备/锦囊/基本交替使用 =====
+    function ai409PickType(player, enemies) {
+        const _usable = (t) => player.hand.some(c => c.type === t && canUseAsOriginal(player, c));
+        const _count = (t) => player.hand.filter(c => c.type === t && canUseAsOriginal(player, c)).length;
+        const eq = _usable('equip'), tr = _usable('trick'), ba = _usable('basic');
+        const last = player.lastUsedType;
+        if (eq && tr) {
+            if (last === 'equip') return 'trick';
+            if (last === 'trick') return 'equip';
+            // 有锦囊有装备：优先用数量少的类别
+            return _count('equip') <= _count('trick') ? 'equip' : 'trick';
+        }
+        if (tr && ba) {
+            // 有基本有锦囊：先用锦囊；之后与基本交替
+            if (last === 'basic') return 'trick';
+            if (last === 'trick') return 'basic';
+            return 'trick';
+        }
+        if (eq && ba) {
+            // 只有装备和基本：出牌阶段开始时先用装备；之后交替
+            if (last === 'equip') return 'basic';
+            if (last === 'basic') return 'equip';
+            return 'equip';
+        }
+        if (tr) return 'trick';
+        if (eq) return 'equip';
+        if (ba) return 'basic';
+        return null;
+    }
+    function ai409Play(player, enemies) {
+        if (!enemies || enemies.length === 0) return false;
+        const type = ai409PickType(player, enemies);
+        if (!type) return false;
+        if (type === 'equip') return aiCaoPlayEquip(player);
+        if (type === 'trick') {
+            if (aiSingleTargetTricks(player, enemies, 'dismantle')) return true;
+            if (aiSingleTargetTricks(player, enemies, 'other')) return true;
+            if (aiCommonPlay(player, 'trick')) return true;
+            return false;
+        }
+        if (type === 'basic') {
+            if (aiCommonPlay(player, 'basic')) return true;
+            if (aiCaoShaPlay(player, enemies)) return true;
+            return false;
+        }
+        return false;
+    }
+    // 409 纯进攻：只出能造成伤害/增伤的牌（酒、决斗、南蛮、万箭、杀、火攻），不装备不过牌不重铸
+    function ai409PlayAttack(player, enemies) {
+        if (!enemies || enemies.length === 0) return false;
+        if (aiCommonPlay(player, 'attack')) return true;
+        if (aiCaoShaPlay(player, enemies)) return true;
+        if (aiSingleTargetTricks(player, enemies, 'huogong')) return true;
+        return false;
     }
 
     // ===== 妖沈烬 AI =====
@@ -9388,13 +10113,13 @@
     function aiCaoShaPlay(player, enemies) {
         if (aiSpGuanYuHoldOnlySha(player)) return false;
         if (!enemies || enemies.length === 0) return false;
-        if (shaUsedThisTurn && !hasWeapon(player, '诸葛连弩')) return false;
+        if (shaUsedThisTurn && !hasWeapon(player, '诸葛连弩') && !lingXinShaOnly(player)) return false;
         let nearestEnemy = null; let minDist = Infinity;
         enemies.forEach(e => { const d = getDistance(player, e); if (d < minDist && d <= getAttackRange(player)) { minDist = d; nearestEnemy = e; } });
-        const si = player.hand.findIndex(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(player, c));
+        const si = aiPickShaIndex(player);
         if (si === -1 || !nearestEnemy) return false;
         const sha = player.hand.splice(si, 1)[0];
-        discardPile.push(sha); recordDiscard(player, sha); shaUsedThisTurn = true;
+        discardPile.push(sha); recordDiscard(player, sha); if (!sha._lingXinBasic) shaUsedThisTurn = true;
         let isFire = false; if (sha.name === '杀' && hasWeapon(player, '朱雀羽扇')) isFire = true;
         triggerFengLiao(player, nearestEnemy, 1);
         onCardUsed(player, false, sha, [nearestEnemy.id]);
@@ -9514,14 +10239,14 @@
     function aiLeBaiSelf(player, enemies) {
         if (player.hp < player.maxHp) {
             const ti = player.hand.findIndex(c => c.name === '桃' && canUseAsOriginal(player, c));
-            if (ti !== -1) { const tao = player.hand.splice(ti, 1)[0]; discardPile.push(tao); recordDiscard(player, tao); player.hp = Math.min(player.maxHp, player.hp + 1); log(`${player.name} 使用桃回复体力`); triggerFengLiao(player, player, 1); onCardUsed(player, true, tao, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; }
+            if (ti !== -1) { const tao = player.hand.splice(ti, 1)[0]; discardPile.push(tao); recordDiscard(player, tao); jinGuHeal(player); log(`${player.name} 使用桃回复体力`); triggerFengLiao(player, player, 1); onCardUsed(player, true, tao, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; }
         }
-        if (!wineUsedThisTurn) {
+        if (!wineUsedThisTurn || lingXinWineOnly(player)) {
             const hasSha = player.hand.some(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(player, c));
-            if (hasSha || hasSkill(player, 'hanMo')) { const ji = player.hand.findIndex(c => c.name === '酒' && canUseAsOriginal(player, c)); if (ji !== -1) { const jiu = player.hand.splice(ji, 1)[0]; discardPile.push(jiu); recordDiscard(player, jiu); player.wineBuff = true; wineUsedThisTurn = true; log(`${player.name} 使用酒，下一张杀伤害+1`); triggerFengLiao(player, player, 1); if (hasSkill(player, 'hanMo')) { try { hanMoTrigger(player); } catch (e) {} } onCardUsed(player, true, jiu, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; } }
+            if (hasSha || hasSkill(player, 'hanMo')) { const ji = player.hand.findIndex(c => c.name === '酒' && canUseAsOriginal(player, c)); if (ji !== -1) { const jiu = player.hand.splice(ji, 1)[0]; discardPile.push(jiu); recordDiscard(player, jiu); player.wineBuff = true; if (!jiu._lingXinBasic) wineUsedThisTurn = true; log(`${player.name} 使用酒，下一张杀伤害+1`); triggerFengLiao(player, player, 1); if (hasSkill(player, 'hanMo')) { try { hanMoTrigger(player); } catch (e) {} } onCardUsed(player, true, jiu, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; } }
         }
         const wi = player.hand.findIndex(c => c.name === '无中生有' && canUseAsOriginal(player, c));
-        if (wi !== -1) { const wz = player.hand.splice(wi, 1)[0]; discardPile.push(wz); recordDiscard(player, wz); log(`${player.name} 使用无中生有`); onCardUsed(player, true, wz, [player.id]); askWuxie('无中生有', player, player, 'positive').then(negated => { if (!negated) { const c1 = drawCard(); const c2 = drawCard(); if (c1) player.hand.push(c1); if (c2) player.hand.push(c2); triggerFengLiao(player, player, 1); } refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); }); return true; }
+        if (wi !== -1) { const wz = player.hand.splice(wi, 1)[0]; discardPile.push(wz); recordDiscard(player, wz); log(`${player.name} 使用无中生有`); onCardUsed(player, true, wz, [player.id]); askWuxie('无中生有', player, player, 'positive').then(negated => { if (!negated) { jinGuDraw2(player); triggerFengLiao(player, player, 1); } refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); }); return true; }
         const wgIdx = player.hand.findIndex(c => c.name === '五谷丰登' && canUseAsOriginal(player, c));
         if (wgIdx !== -1) { const wg = player.hand.splice(wgIdx, 1)[0]; discardPile.push(wg); recordDiscard(player, wg); onCardUsed(player, true, wg, players.filter(p => p.isAlive).map(p => p.id)); useWuGu(player).then(() => { gameSetTimeout(() => aiPlayPhase(player), 800); }); return true; }
         if (player.hp < player.maxHp) {
@@ -9542,10 +10267,10 @@
         if (nm === '闪' || nm === '无懈可击') return false;
         if (card.type === 'equip') return true;
         if (nm === '桃') return player.hp < player.maxHp;
-        if (nm === '酒') return !wineUsedThisTurn;
+        if (nm === '酒') return !wineUsedThisTurn || lingXinWineOnly(player);
         if (nm === '桃园结义') return player.hp < player.maxHp;
         if (nm === '闪电') return !judgeHasCard(player, '闪电');
-        if (SHA_NAMES.includes(nm)) return (!shaUsedThisTurn || hasWeapon(player, '诸葛连弩')) && enemies.some(e => getDistance(player, e) <= getAttackRange(player));
+        if (SHA_NAMES.includes(nm)) return (!shaUsedThisTurn || hasWeapon(player, '诸葛连弩') || lingXinShaOnly(player)) && enemies.some(e => getDistance(player, e) <= getAttackRange(player));
         if (['无中生有', '五谷丰登', '南蛮入侵', '万箭齐发', '铁索连环'].includes(nm)) return true;
         if (['决斗', '过河拆桥', '顺手牵羊', '火攻', '借刀杀人', '乐不思蜀', '兵粮寸断'].includes(nm)) return enemies.length > 0;
         return false;
@@ -9578,7 +10303,7 @@
             if (c.type === 'equip') return true;
             const nm = c.name;
             if (nm === '桃' || nm === '桃园结义') return player.hp < player.maxHp;
-            if (nm === '酒') return !wineUsedThisTurn;
+            if (nm === '酒') return !wineUsedThisTurn || lingXinWineOnly(player);
             return ['无中生有', '五谷丰登', '闪电', '火攻'].includes(nm);
         });
     }
@@ -9613,26 +10338,65 @@
     // 各武将 AI 共用的用牌：桃、酒、无中生有、五谷丰登、桃园结义、南蛮入侵、万箭齐发
     function aiCommonPlay(player, onlyType) {
         const _typeOK = (t) => !onlyType || onlyType === t;
-        if (_typeOK('basic') && player.hp < player.maxHp) {
+        const _atk = onlyType === 'attack';   // 纯进攻模式：只用 酒/决斗/南蛮/万箭（+外部 杀/火攻），不用桃/无中/五谷/桃园/铁索重铸
+        if (!_atk && swkTaoAsTrickActive(player)) {
+            const _taos = player.hand.filter(c => c.name === '桃' && canUseAsOriginal(player, c));
+            const _missing = Math.max(0, player.maxHp - player.hp);
+            const _extra = _taos.length - _missing;
+            if (_extra > 0) {
+                // 多余的桃优先当【顺手牵羊】拿敌方牌，否则当【无中生有】摸牌
+                const _snTargets = players.filter(p => p.id !== player.id && p.isAlive && p.identity !== player.identity && !pingDingBlocksTarget(player, p) && (p.hand.length + getAllEquipCards(p).length > 0) && getDistance(player, p) <= 1);
+                const _snT = _snTargets.length ? (aiBestEnemy(player, p => _snTargets.indexOf(p) >= 0) || _snTargets[0]) : null;
+                if (_snT) {
+                    const _pt = _taos[0];
+                    const _i = player.hand.indexOf(_pt);
+                    if (_i !== -1) {
+                        player.hand.splice(_i, 1);
+                        discardPile.push(_pt); recordDiscard(player, _pt);
+                        log(`${player.name} 将【桃】当作【顺手牵羊】使用（蟠桃）`);
+                        showProjectile(player, _snT, '顺手牵羊');
+                        triggerFengLiao(player, _snT, 1);
+                        onCardUsed(player, false, _pt, [_snT.id]);
+                        onTargeted(player, _snT, '顺手牵羊').then(() => {
+                            askWuxie('顺手牵羊', _snT, player, 'negative').then(negated => {
+                                if (!negated) { pickTargetCard(player, _snT, 'snatch').then(() => { refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); }); }
+                                else { refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); }
+                            });
+                        });
+                        return true;
+                    }
+                }
+                const _ptIdx = player.hand.indexOf(_taos[0]);
+                if (_ptIdx !== -1) {
+                    const _pt = player.hand.splice(_ptIdx, 1)[0];
+                    discardPile.push(_pt); recordDiscard(player, _pt);
+                    log(`${player.name} 将【桃】当作【无中生有】使用（蟠桃）`);
+                    onCardUsed(player, true, _pt, [player.id]);
+                    askWuxie('无中生有', player, player, 'positive').then(negated => { if (!negated) { jinGuDraw2(player); } refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); });
+                    return true;
+                }
+            }
+        }
+        if (_typeOK('basic') && !_atk && player.hp < player.maxHp) {
             // 通用 AI：不是满血就直接吃桃；姜小弟留给专属 AI 按“桃多才吃”处理，这里不抢吃
             const _isJiangXiaoDi = hasSkill(player, 'xingHun');
             const _jxdTaoCount = player.hand.filter(c => c.name === '桃' && canUseAsOriginal(player, c)).length;
             if (!_isJiangXiaoDi || _jxdTaoCount > player.hp) {
                 const ti = player.hand.findIndex(c => c.name === '桃' && canUseAsOriginal(player, c));
-                if (ti !== -1) { const tao = player.hand.splice(ti, 1)[0]; discardPile.push(tao); recordDiscard(player, tao); player.hp = Math.min(player.maxHp, player.hp + 1); log(`${player.name} 使用桃回复体力`); triggerFengLiao(player, player, 1); onCardUsed(player, true, tao, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; }
+                if (ti !== -1) { const tao = player.hand.splice(ti, 1)[0]; discardPile.push(tao); recordDiscard(player, tao); jinGuHeal(player); log(`${player.name} 使用桃回复体力`); triggerFengLiao(player, player, 1); onCardUsed(player, true, tao, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; }
             }
         }
-        if (_typeOK('basic') && !wineUsedThisTurn) {
+        if ((_typeOK('basic') || _atk) && (!wineUsedThisTurn || lingXinWineOnly(player) || swkXianNiangActive(player))) {
             const hasSha = player.hand.some(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(player, c));
-            if (hasSha || hasSkill(player, 'hanMo')) { const jiuIdx = player.hand.findIndex(c => c.name === '酒' && canUseAsOriginal(player, c)); if (jiuIdx !== -1) { const jiu = player.hand.splice(jiuIdx, 1)[0]; discardPile.push(jiu); recordDiscard(player, jiu); player.wineBuff = true; wineUsedThisTurn = true; log(`${player.name} 使用酒，下一张杀伤害+1`); triggerFengLiao(player, player, 1); if (hasSkill(player, 'hanMo')) { try { hanMoTrigger(player); } catch (e) {} } onCardUsed(player, true, jiu, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; } }
+            if (hasSha || hasSkill(player, 'hanMo')) { const jiuIdx = player.hand.findIndex(c => c.name === '酒' && canUseAsOriginal(player, c)); if (jiuIdx !== -1) { const jiu = player.hand.splice(jiuIdx, 1)[0]; discardPile.push(jiu); recordDiscard(player, jiu); player.wineBuff = true; if (!jiu._lingXinBasic && !swkXianNiangActive(player)) wineUsedThisTurn = true; if (swkXianNiangActive(player)) player._xianNiangBonus = true; log(`${player.name} 使用酒，下一张杀伤害+1`); triggerFengLiao(player, player, 1); if (hasSkill(player, 'hanMo')) { try { hanMoTrigger(player); } catch (e) {} } onCardUsed(player, true, jiu, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; } }
         }
-        const wi = _typeOK('trick') ? player.hand.findIndex(c => c.name === '无中生有' && canUseAsOriginal(player, c)) : -1;
-        if (wi !== -1) { const wz = player.hand.splice(wi, 1)[0]; discardPile.push(wz); recordDiscard(player, wz); log(`${player.name} 使用无中生有`); onCardUsed(player, true, wz, [player.id]); askWuxie('无中生有', player, player, 'positive').then(negated => { if (!negated) { const c1 = drawCard(); const c2 = drawCard(); if (c1) player.hand.push(c1); if (c2) player.hand.push(c2); triggerFengLiao(player, player, 1); } refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); }); return true; }
-        const wgIndex = _typeOK('trick') ? player.hand.findIndex(c => c.name === '五谷丰登' && canUseAsOriginal(player, c)) : -1;
+        const wi = (_typeOK('trick') && !_atk) ? player.hand.findIndex(c => c.name === '无中生有' && canUseAsOriginal(player, c)) : -1;
+        if (wi !== -1) { const wz = player.hand.splice(wi, 1)[0]; discardPile.push(wz); recordDiscard(player, wz); log(`${player.name} 使用无中生有`); onCardUsed(player, true, wz, [player.id]); askWuxie('无中生有', player, player, 'positive').then(negated => { if (!negated) { jinGuDraw2(player); triggerFengLiao(player, player, 1); } refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); }); return true; }
+        const wgIndex = (_typeOK('trick') && !_atk) ? player.hand.findIndex(c => c.name === '五谷丰登' && canUseAsOriginal(player, c)) : -1;
         if (wgIndex !== -1) { const wg = player.hand.splice(wgIndex, 1)[0]; discardPile.push(wg); recordDiscard(player, wg); onCardUsed(player, true, wg, players.filter(p => p.isAlive).map(p => p.id)); useWuGu(player).then(() => { gameSetTimeout(() => aiPlayPhase(player), 800); }); return true; }
-        const tyIndex = _typeOK('trick') ? player.hand.findIndex(c => c.name === '桃园结义' && canUseAsOriginal(player, c)) : -1;
+        const tyIndex = (_typeOK('trick') && !_atk) ? player.hand.findIndex(c => c.name === '桃园结义' && canUseAsOriginal(player, c)) : -1;
         if (tyIndex !== -1 && player.hp < player.maxHp) { const ty = player.hand.splice(tyIndex, 1)[0]; discardPile.push(ty); recordDiscard(player, ty); log(`${player.name} 使用桃园结义`); onCardUsed(player, true, ty, players.filter(p => p.isAlive).map(p => p.id)); useTaoYuan(player).then(() => { gameSetTimeout(() => aiPlayPhase(player), 800); }); return true; }
-        if (_typeOK('trick')) {
+        if (_typeOK('trick') || _atk) {
             // 通用 AI：血量充裕或手里【杀】多时使用【决斗】
             const djIdx = player.hand.findIndex(c => c.name === '决斗' && canUseAsOriginal(player, c));
             if (djIdx !== -1) {
@@ -9653,18 +10417,20 @@
                     return true;
                 }
             }
-            // 通用 AI：重铸【铁索连环】（没有更合适的用法时换一张牌）
-            const icIdx = player.hand.findIndex(c => c.name === '铁索连环' && canUseAsOriginal(player, c));
-            if (icIdx !== -1) {
-                if (recastCard(player, player.hand[icIdx])) {
-                    gameSetTimeout(() => aiPlayPhase(player), 800);
-                    return true;
+            // 通用 AI：重铸【铁索连环】（没有更合适的用法时换一张牌）；纯进攻模式下不重铸
+            if (!_atk) {
+                const icIdx = player.hand.findIndex(c => c.name === '铁索连环' && canUseAsOriginal(player, c));
+                if (icIdx !== -1) {
+                    if (recastCard(player, player.hand[icIdx])) {
+                        gameSetTimeout(() => aiPlayPhase(player), 800);
+                        return true;
+                    }
                 }
             }
         }
-        const nmIndex = _typeOK('trick') ? player.hand.findIndex(c => c.name === '南蛮入侵' && canUseAsOriginal(player, c)) : -1;
+        const nmIndex = (_typeOK('trick') || _atk) ? player.hand.findIndex(c => c.name === '南蛮入侵' && canUseAsOriginal(player, c)) : -1;
         if (nmIndex !== -1) { const nm = player.hand.splice(nmIndex, 1)[0]; discardPile.push(nm); recordDiscard(player, nm); log(`${player.name} 使用南蛮入侵`); onCardUsed(player, false, nm, players.filter(p => p.id !== player.id && p.isAlive).map(p => p.id)); if (players.filter(p => p.id !== player.id && p.isAlive).length === 1) { const only = players.filter(p => p.id !== player.id && p.isAlive)[0]; triggerFengLiao(player, only, 1); } resolveAreaEffect(player, '南蛮入侵').then(() => { gameSetTimeout(() => aiPlayPhase(player), 1000); }); return true; }
-        const wjIndex = _typeOK('trick') ? player.hand.findIndex(c => c.name === '万箭齐发' && canUseAsOriginal(player, c)) : -1;
+        const wjIndex = (_typeOK('trick') || _atk) ? player.hand.findIndex(c => c.name === '万箭齐发' && canUseAsOriginal(player, c)) : -1;
         if (wjIndex !== -1) { const wj = player.hand.splice(wjIndex, 1)[0]; discardPile.push(wj); recordDiscard(player, wj); log(`${player.name} 使用万箭齐发`); onCardUsed(player, false, wj, players.filter(p => p.id !== player.id && p.isAlive).map(p => p.id)); if (players.filter(p => p.id !== player.id && p.isAlive).length === 1) { const only = players.filter(p => p.id !== player.id && p.isAlive)[0]; triggerFengLiao(player, only, 1); } resolveAreaEffect(player, '万箭齐发').then(() => { gameSetTimeout(() => aiPlayPhase(player), 1000); }); return true; }
         return false;
     }
@@ -9672,10 +10438,11 @@
     // 神庞统 AI 阴形态：指定别人的单目标牌（乐不思蜀、兵粮寸断、顺手牵羊、过河拆桥、火攻、借刀杀人）
     function aiSingleTargetTricks(player, enemies, part) {
         if (!enemies || enemies.length === 0) return false;
-        // part: 'dismantle' 只出拆/顺，'other' 只出其余单目标锦囊，'shun' 只出顺手牵羊，省略 = 全部
+        // part: 'dismantle' 只出拆/顺，'other' 只出其余单目标锦囊，'shun' 只出顺手牵羊，'huogong' 只出火攻，省略 = 全部
         const _onlyShun = part === 'shun';
         const _wantDS = part !== 'other';
-        const _wantOther = part !== 'dismantle' && !_onlyShun;
+        const _onlyHuo = part === 'huogong';
+        const _wantOther = part !== 'dismantle' && !_onlyShun && !_onlyHuo;
         const target = enemies[0];
         const lcIndex = player.hand.findIndex(c => c.name === '乐不思蜀' && canUseAsOriginal(player, c));
         if (_wantOther && lcIndex !== -1 && !judgeHasCard(target, '乐不思蜀')) { const card = player.hand.splice(lcIndex, 1)[0]; log(`${player.name} 对 ${target.name} 使用乐不思蜀`); keepFuForJudge(card); triggerFengLiao(player, target, 1); onCardUsed(player, false, card, [target.id]); onTargeted(player, target, '乐不思蜀').then(() => { askWuxie('乐不思蜀', target, player, 'negative').then(negated => { if (negated) { discardPile.push(card); } else { target.judgeArea.push(card); } refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); }); }); return true; }
@@ -9686,7 +10453,7 @@
         const gcIndex = player.hand.findIndex(c => c.name === '过河拆桥' && canUseAsOriginal(player, c));
         if (!_onlyShun && _wantDS && gcIndex !== -1 && target.hand.length + getAllEquipCards(target).length > 0) { const card = player.hand.splice(gcIndex, 1)[0]; discardPile.push(card); recordDiscard(player, card); showProjectile(player, target, '过河拆桥'); triggerFengLiao(player, target, 1); onCardUsed(player, false, card, [target.id]); if (isLuanFengTurn()) { log(`鸾凤回合内禁止弃牌，过河拆桥对 ${target.name} 无效`); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; } onTargeted(player, target, '过河拆桥').then(() => { askWuxie('过河拆桥', target, player, 'negative').then(negated => { if (!negated) { pickTargetCard(player, target, 'dismantle').then(() => { refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); }); } else { refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); } }); }); return true; }
         const hgIndex = player.hand.findIndex(c => c.name === '火攻' && canUseAsOriginal(player, c));
-        if (_wantOther && hgIndex !== -1 && target.hand.length > 0) { const card = player.hand.splice(hgIndex, 1)[0]; discardPile.push(card); recordDiscard(player, card); showProjectile(player, target, '火攻'); triggerFengLiao(player, target, 1); onCardUsed(player, false, card, [target.id]); if (isLuanFengTurn()) { log(`鸾凤回合内禁止弃牌，火攻对 ${target.name} 无效`); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; } useHuoGong(player, target).then(() => { gameSetTimeout(() => aiPlayPhase(player), 800); }); return true; }
+        if ((_wantOther || _onlyHuo) && hgIndex !== -1 && target.hand.length > 0) { const card = player.hand.splice(hgIndex, 1)[0]; discardPile.push(card); recordDiscard(player, card); showProjectile(player, target, '火攻'); triggerFengLiao(player, target, 1); onCardUsed(player, false, card, [target.id]); if (isLuanFengTurn()) { log(`鸾凤回合内禁止弃牌，火攻对 ${target.name} 无效`); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return true; } useHuoGong(player, target).then(() => { gameSetTimeout(() => aiPlayPhase(player), 800); }); return true; }
         const jdIndex = player.hand.findIndex(c => c.name === '借刀杀人' && canUseAsOriginal(player, c));
         if (_wantOther && jdIndex !== -1) {
             const armedEnemy = players.find(p => p.isAlive && p.id !== player.id && p.equipment.weapon && p.identity !== player.identity);
@@ -9732,24 +10499,24 @@
         if (isYang) {
             if (player.hp < player.maxHp) {
                 const ti = origIdx(c => c.name === '桃');
-                if (ti !== -1) { const tao = player.hand.splice(ti, 1)[0]; discardPile.push(tao); recordDiscard(player, tao); player.hp = Math.min(player.maxHp, player.hp + 1); log(`${player.name} 使用桃回复体力`); triggerFengLiao(player, player, 1); onCardUsed(player, true, tao, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return; }
+                if (ti !== -1) { const tao = player.hand.splice(ti, 1)[0]; discardPile.push(tao); recordDiscard(player, tao); jinGuHeal(player); log(`${player.name} 使用桃回复体力`); triggerFengLiao(player, player, 1); onCardUsed(player, true, tao, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return; }
             }
-            if (!wineUsedThisTurn) {
+            if (!wineUsedThisTurn || lingXinWineOnly(player)) {
                 const hasSha = player.hand.some(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(player, c));
-                if (hasSha || hasSkill(player, 'hanMo')) { const jiuIdx = origIdx(c => c.name === '酒'); if (jiuIdx !== -1) { const jiu = player.hand.splice(jiuIdx, 1)[0]; discardPile.push(jiu); recordDiscard(player, jiu); player.wineBuff = true; wineUsedThisTurn = true; log(`${player.name} 使用酒，下一张杀伤害+1`); triggerFengLiao(player, player, 1); if (hasSkill(player, 'hanMo')) { try { hanMoTrigger(player); } catch (e) {} } onCardUsed(player, true, jiu, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return; } }
+                if (hasSha || hasSkill(player, 'hanMo')) { const jiuIdx = origIdx(c => c.name === '酒'); if (jiuIdx !== -1) { const jiu = player.hand.splice(jiuIdx, 1)[0]; discardPile.push(jiu); recordDiscard(player, jiu); player.wineBuff = true; if (!jiu._lingXinBasic) wineUsedThisTurn = true; log(`${player.name} 使用酒，下一张杀伤害+1`); triggerFengLiao(player, player, 1); if (hasSkill(player, 'hanMo')) { try { hanMoTrigger(player); } catch (e) {} } onCardUsed(player, true, jiu, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return; } }
             }
             const wi = origIdx(c => c.name === '无中生有');
-            if (wi !== -1) { const wz = player.hand.splice(wi, 1)[0]; discardPile.push(wz); recordDiscard(player, wz); log(`${player.name} 使用无中生有`); onCardUsed(player, true, wz, [player.id]); askWuxie('无中生有', player, player, 'positive').then(negated => { if (!negated) { const c1 = drawCard(); const c2 = drawCard(); if (c1) player.hand.push(c1); if (c2) player.hand.push(c2); triggerFengLiao(player, player, 1); } refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); }); return; }
+            if (wi !== -1) { const wz = player.hand.splice(wi, 1)[0]; discardPile.push(wz); recordDiscard(player, wz); log(`${player.name} 使用无中生有`); onCardUsed(player, true, wz, [player.id]); askWuxie('无中生有', player, player, 'positive').then(negated => { if (!negated) { jinGuDraw2(player); triggerFengLiao(player, player, 1); } refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); }); return; }
             const ch = origIdx(c => c.name === '铁索连环');
             if (ch !== -1) { if (aiLuanFengUseIronChain(player, player.hand[ch], [player])) return; }
             if (virtualChainCards.length > 0) { if (aiLuanFengUseIronChain(player, virtualChainCards[0], [player])) return; }
         } else {
             if (aiSingleTargetTricks(player, aliveEnemies, 'dismantle')) return;
-            if (aliveEnemies.length > 0 && (!shaUsedThisTurn || hasWeapon(player, '诸葛连弩'))) {
+            if (aliveEnemies.length > 0 && (!shaUsedThisTurn || hasWeapon(player, '诸葛连弩') || lingXinShaOnly(player))) {
                 let nearestEnemy = null; let minDist = Infinity;
                 aliveEnemies.forEach(e => { const d = getDistance(player, e); if (d < minDist && d <= getAttackRange(player)) { minDist = d; nearestEnemy = e; } });
                 const si = origIdx(c => SHA_NAMES.includes(c.name));
-                if (si !== -1 && nearestEnemy) { const sha = player.hand.splice(si, 1)[0]; discardPile.push(sha); recordDiscard(player, sha); shaUsedThisTurn = true; let isFire = false; if (sha.name === '杀' && hasWeapon(player, '朱雀羽扇')) { isFire = true; } triggerFengLiao(player, nearestEnemy, 1); onCardUsed(player, false, sha, [nearestEnemy.id]); resolveSha(player, nearestEnemy, sha, false, isFire).then(() => { gameSetTimeout(() => aiPlayPhase(player), 800); }); return; }
+                if (si !== -1 && nearestEnemy) { const sha = player.hand.splice(si, 1)[0]; discardPile.push(sha); recordDiscard(player, sha); if (!sha._lingXinBasic) shaUsedThisTurn = true; let isFire = false; if (sha.name === '杀' && hasWeapon(player, '朱雀羽扇')) { isFire = true; } triggerFengLiao(player, nearestEnemy, 1); onCardUsed(player, false, sha, [nearestEnemy.id]); resolveSha(player, nearestEnemy, sha, false, isFire).then(() => { gameSetTimeout(() => aiPlayPhase(player), 800); }); return; }
             }
             if (aiSingleTargetTricks(player, aliveEnemies, 'other')) return;
             if (virtualChainCards.length > 0 && aliveEnemies.length > 0) {
@@ -9763,14 +10530,14 @@
     // 异沈烬 AI：优先用【杀】
     function aiShenJinShaPlay(player, enemies) {
         if (!enemies || enemies.length === 0) return false;
-        if (shaUsedThisTurn && !hasWeapon(player, '诸葛连弩')) return false;
+        if (shaUsedThisTurn && !hasWeapon(player, '诸葛连弩') && !lingXinShaOnly(player)) return false;
         let nearest = null; let minD = Infinity;
         enemies.forEach(e => { const d = getDistance(player, e); if (d < minD && d <= getAttackRange(player)) { minD = d; nearest = e; } });
         if (!nearest) return false;
-        const si = player.hand.findIndex(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(player, c));
+        const si = aiPickShaIndex(player);
         if (si === -1) return false;
         const sha = player.hand.splice(si, 1)[0];
-        discardPile.push(sha); recordDiscard(player, sha); shaUsedThisTurn = true;
+        discardPile.push(sha); recordDiscard(player, sha); if (!sha._lingXinBasic) shaUsedThisTurn = true;
         let isFire = false; if (sha.name === '杀' && hasWeapon(player, '朱雀羽扇')) isFire = true;
         triggerFengLiao(player, nearest, 1);
         onCardUsed(player, false, sha, [nearest.id]);
@@ -9781,11 +10548,11 @@
     function aiBaiBanPlay(player, enemies) {
         // 先拆顺（顺手牵羊 / 过河拆桥），再杀
         if (aiSingleTargetTricks(player, enemies, 'dismantle')) return;
-        if (!aiSpGuanYuHoldOnlySha(player) && enemies.length > 0 && (!shaUsedThisTurn || hasWeapon(player, '诸葛连弩'))) {
+        if (!aiSpGuanYuHoldOnlySha(player) && enemies.length > 0 && (!shaUsedThisTurn || hasWeapon(player, '诸葛连弩') || lingXinShaOnly(player))) {
             let nearestEnemy = null; let minDist = Infinity;
             enemies.forEach(e => { const d = getDistance(player, e); if (d < minDist && d <= getAttackRange(player)) { minDist = d; nearestEnemy = e; } });
-            const si = player.hand.findIndex(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(player, c));
-            if (si !== -1 && nearestEnemy) { const sha = player.hand.splice(si, 1)[0]; discardPile.push(sha); recordDiscard(player, sha); shaUsedThisTurn = true; let isFire = false; if (sha.name === '杀' && hasWeapon(player, '朱雀羽扇')) { isFire = true; } triggerFengLiao(player, nearestEnemy, 1); onCardUsed(player, false, sha, [nearestEnemy.id]); resolveSha(player, nearestEnemy, sha, false, isFire).then(() => { gameSetTimeout(() => aiPlayPhase(player), 800); }); return; }
+            const si = aiPickShaIndex(player);
+            if (si !== -1 && nearestEnemy) { const sha = player.hand.splice(si, 1)[0]; discardPile.push(sha); recordDiscard(player, sha); if (!sha._lingXinBasic) shaUsedThisTurn = true; let isFire = false; if (sha.name === '杀' && hasWeapon(player, '朱雀羽扇')) { isFire = true; } triggerFengLiao(player, nearestEnemy, 1); onCardUsed(player, false, sha, [nearestEnemy.id]); resolveSha(player, nearestEnemy, sha, false, isFire).then(() => { gameSetTimeout(() => aiPlayPhase(player), 800); }); return; }
         }
         // 姜小弟（星魂）AI 不主动上装备
         const ei = hasSkill(player, 'xingHun') ? -1 : player.hand.findIndex(c => c.type === 'equip' && canUseAsOriginal(player, c));
@@ -9793,7 +10560,7 @@
         if (aiSingleTargetTricks(player, enemies, 'other')) return;
         const sdIndex = player.hand.findIndex(c => c.name === '闪电' && canUseAsOriginal(player, c));
         if (sdIndex !== -1 && !judgeHasCard(player, '闪电')) { const card = player.hand.splice(sdIndex, 1)[0]; keepFuForJudge(card); player.judgeArea.push(card); log(`${player.name} 对自己使用闪电`); onCardUsed(player, true, card, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return; }
-        if (!wineUsedThisTurn) { const hasSha = player.hand.some(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(player, c)); if (hasSha || hasSkill(player, 'hanMo')) { const jiuIdx = player.hand.findIndex(c => c.name === '酒' && canUseAsOriginal(player, c)); if (jiuIdx !== -1) { const jiu = player.hand.splice(jiuIdx, 1)[0]; discardPile.push(jiu); recordDiscard(player, jiu); player.wineBuff = true; wineUsedThisTurn = true; log(`${player.name} 使用酒，下一张杀伤害+1`); if (hasSkill(player, 'hanMo')) { try { hanMoTrigger(player); } catch (e) {} } onCardUsed(player, true, jiu, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return; } } }
+        if (!wineUsedThisTurn || lingXinWineOnly(player)) { const hasSha = player.hand.some(c => SHA_NAMES.includes(c.name) && canUseAsOriginal(player, c)); if (hasSha || hasSkill(player, 'hanMo')) { const jiuIdx = player.hand.findIndex(c => c.name === '酒' && canUseAsOriginal(player, c)); if (jiuIdx !== -1) { const jiu = player.hand.splice(jiuIdx, 1)[0]; discardPile.push(jiu); recordDiscard(player, jiu); player.wineBuff = true; if (!jiu._lingXinBasic) wineUsedThisTurn = true; log(`${player.name} 使用酒，下一张杀伤害+1`); if (hasSkill(player, 'hanMo')) { try { hanMoTrigger(player); } catch (e) {} } onCardUsed(player, true, jiu, [player.id]); refreshUI(); gameSetTimeout(() => aiPlayPhase(player), 800); return; } } }
         advanceToNextPhase();
     }
 
@@ -9802,8 +10569,9 @@
         const need = Math.max(0, countHandForLimit(player) - getHandLimit(player));
         if (need > 0) {
             const pool = player.hand.filter(c => !c.magnetic && !c.isFu);
+            const _wzNoTao = hasSkill(player, 'zhiZhe');   // 武诸葛 AI：弃牌阶段不保留【桃】，当普通牌扔掉
             let dc = 0;
-            for (let i = pool.length - 1; i >= 0 && dc < need; i--) { const c = pool[i]; if (c.name !== '闪' && c.name !== '桃' && player.hand.includes(c)) { const hi = player.hand.indexOf(c); if (hi !== -1) { player.hand.splice(hi, 1); discardPile.push(c); recordDiscard(player, c); onMagneticCardLeaveHand(player, c); onCardLeaveHand(player, c); dc++; } } }
+            for (let i = pool.length - 1; i >= 0 && dc < need; i--) { const c = pool[i]; if (c.name !== '闪' && (c.name !== '桃' || _wzNoTao) && player.hand.includes(c)) { const hi = player.hand.indexOf(c); if (hi !== -1) { player.hand.splice(hi, 1); discardPile.push(c); recordDiscard(player, c); onMagneticCardLeaveHand(player, c); onCardLeaveHand(player, c); dc++; } } }
             for (let i = pool.length - 1; i >= 0 && dc < need; i--) { const c = pool[i]; if (c.name === '闪' && player.hand.includes(c)) { const hi = player.hand.indexOf(c); if (hi !== -1) { player.hand.splice(hi, 1); discardPile.push(c); recordDiscard(player, c); onMagneticCardLeaveHand(player, c); onCardLeaveHand(player, c); dc++; } } }
             for (let i = pool.length - 1; i >= 0 && dc < need; i--) { const c = pool[i]; if (c.name === '桃' && player.hand.includes(c)) { const hi = player.hand.indexOf(c); if (hi !== -1) { player.hand.splice(hi, 1); discardPile.push(c); recordDiscard(player, c); onMagneticCardLeaveHand(player, c); onCardLeaveHand(player, c); dc++; } } }
             log(`${player.name} 弃置了${dc}张牌`);
@@ -10256,6 +11024,15 @@ function playSelectedEquip() {
             const doUse = (cardRef, usedName, forceOriginal) => {
                 qingShiBonus = false;   // 清掉上一张牌可能残留的加成
                 const effNameForQingShi = usedName || cardRef.name;
+                // 孙悟空·蟠桃：本阶段内【桃】可当作一张非伤害锦囊使用
+                if (effNameForQingShi === '桃' && swkTaoAsTrickActive(self) && (usedName || cardRef.name) === '桃') {
+                    const _jjNames = ['无中生有', '过河拆桥', '顺手牵羊', '桃园结义', '五谷丰登', '铁索连环', '乐不思蜀', '兵粮寸断'];
+                    requestHumanChoice('蟠桃：将【桃】当作一张非伤害锦囊使用', _jjNames.map(n => ({ label: `当【${n}】使用`, value: n })), self).then(v => {
+                        qingShiTry(self, { name: v || effNameForQingShi, suit: cardRef.suit, point: cardRef.point })
+                            .then(() => doUseNow(cardRef, v || usedName, forceOriginal));
+                    });
+                    return;
+                }
                 qingShiTry(self, { name: effNameForQingShi, suit: cardRef.suit, point: cardRef.point })
                     .then(() => doUseNow(cardRef, usedName, forceOriginal));
             };
@@ -10297,18 +11074,19 @@ function playSelectedEquip() {
                 log(`你使用了 ${effectiveName}`);
                 if (effectiveName === '桃') {
                     if (mingHongCancel(self, 'heal')) { /* 明洪：回复被取消 */ }
-                    else if (self.hp < self.maxHp) { self.hp = Math.min(self.maxHp, self.hp + 1); log('回复一点体力'); triggerFengLiao(self, self, 1); }
+                    else if (self.hp < self.maxHp) { jinGuHeal(self); log('回复一点体力'); triggerFengLiao(self, self, 1); }
                     onCardUsed(self, true, cardRef, [self.id]);
                     selectedHandCard = null; selectedTargetPlayer = null; selectedIronChainTargets = []; refreshUI();
                 } else if (effectiveName === '酒') {
-                    self.wineBuff = true; wineUsedThisTurn = true;
+                    self.wineBuff = true; if (!(cardRef && cardRef._lingXinBasic) && !swkXianNiangActive(self)) wineUsedThisTurn = true;
+                    if (swkXianNiangActive(self)) { self._xianNiangBonus = true; log('仙酿：下一次造成伤害时 +1 并获得目标伤害张手牌'); }
                     log('酒生效：下一张杀伤害+1'); triggerFengLiao(self, self, 1);
                     try { hanMoTrigger(self); } catch (e) {}   // 令：酣墨
                     onCardUsed(self, true, cardRef, [self.id]);
                     selectedHandCard = null; selectedTargetPlayer = null; selectedIronChainTargets = []; refreshUI();
                 } else if (effectiveName === '无中生有') {
                     onCardUsed(self, true, cardRef, [self.id]);
-                    askWuxie('无中生有', self, self, 'positive').then(negated => { if (!negated) { const c1 = drawCard(); const c2 = drawCard(); if (c1) self.hand.push(c1); if (c2) self.hand.push(c2); log('摸了两张牌'); triggerFengLiao(self, self, 1); } selectedHandCard = null; selectedTargetPlayer = null; selectedIronChainTargets = []; refreshUI(); });
+                    askWuxie('无中生有', self, self, 'positive').then(negated => { if (!negated) { jinGuDraw2(self); log('摸了两张牌'); triggerFengLiao(self, self, 1); } selectedHandCard = null; selectedTargetPlayer = null; selectedIronChainTargets = []; refreshUI(); });
                 }
                 else if (effectiveName === '五谷丰登') { onCardUsed(self, false, cardRef, selectedTargetPlayer !== null ? [selectedTargetPlayer] : []); selectedHandCard = null; selectedTargetPlayer = null; selectedIronChainTargets = []; refreshUI(); useWuGu(self); }
                 else if (effectiveName === '桃园结义') { onCardUsed(self, false, cardRef, selectedTargetPlayer !== null ? [selectedTargetPlayer] : []); selectedHandCard = null; selectedTargetPlayer = null; selectedIronChainTargets = []; refreshUI(); useTaoYuan(self); }
@@ -10359,12 +11137,13 @@ function playSelectedEquip() {
                     if (t && t.isAlive) {
                         log(`【杀】目标=${t.name} 距离=${getDistance(self, t)} 攻击范围=${getAttackRange(self)} 本回合已用杀=${shaUsedThisTurn}`);
                         if (getDistance(self, t) > getAttackRange(self) && !ziJinIgnoreLimit(self, t)) { log('距离超过攻击范围'); selectedHandCard = null; selectedTargetPlayer = null; selectedIronChainTargets = []; refreshUI(); return; }
-                        if (shaUsedThisTurn && !hasWeapon(self, '诸葛连弩') && !ziJinIgnoreLimit(self, t) && (self.extraShaThisTurn || 0) <= 0) { log('本回合已使用过杀'); selectedHandCard = null; selectedTargetPlayer = null; selectedIronChainTargets = []; refreshUI(); return; }
-                        if (shaUsedThisTurn && (self.extraShaThisTurn || 0) > 0 && !hasWeapon(self, '诸葛连弩')) {
+                        const _lxFree = !!(cardRef && cardRef._lingXinBasic);
+                        if (!_lxFree && shaUsedThisTurn && !hasWeapon(self, '诸葛连弩') && !ziJinIgnoreLimit(self, t) && (self.extraShaThisTurn || 0) <= 0) { log('本回合已使用过杀'); selectedHandCard = null; selectedTargetPlayer = null; selectedIronChainTargets = []; refreshUI(); return; }
+                        if (!_lxFree && shaUsedThisTurn && (self.extraShaThisTurn || 0) > 0 && !hasWeapon(self, '诸葛连弩')) {
                             self.extraShaThisTurn -= 1;
                             log(`质检：额外出杀次数 -1（剩 ${self.extraShaThisTurn}）`);
                         }
-                        shaUsedThisTurn = true;
+                        if (!_lxFree) shaUsedThisTurn = true;
                         triggerFengLiao(self, t, 1);
                         onCardUsed(self, false, cardRef, selectedTargetPlayer !== null ? [selectedTargetPlayer] : []);
                         let isFire = false;
@@ -10507,12 +11286,13 @@ function playSelectedEquip() {
         if (document.getElementById('btnZuoXing')) document.getElementById('btnZuoXing').addEventListener('click', zuoXing);
         if (document.getElementById('btnZhengBai')) document.getElementById('btnZhengBai').addEventListener('click', zhengBaiActivateUI);
         if (document.getElementById('btnTaoJin')) document.getElementById('btnTaoJin').addEventListener('click', taoJinActivateUI);
+        if (document.getElementById('btnYaoWu')) document.getElementById('btnYaoWu').addEventListener('click', yaoWuActivateUI);
         // 技能按钮点击时也在武将牌上闪一下（覆盖那些没有打印"发动"日志的技能）
         const _skillFlashBtnMap = {
             btnXingHun: '星魂', btnZhiZhe: '智哲', btnBoLie2: '搏烈', btnJiJiao: '极剿',
             btnXiaoYao: '逍遙', btnGeDing: '格定', btnRanLie: '燃烈', btnYanFeng: '炎锋',
             btnJueYan: '绝焰', btnDuoWei: '夺位', btnChuiFeng: '吹锋', btnYingBa: '英霸',
-            btnHuiShi: '慧识', btnHuiShi2: '辉逝', btnZuoXing: '佐幸', btnZhengBai: '征拜', btnTaoJin: '涛进'
+            btnHuiShi: '慧识', btnHuiShi2: '辉逝', btnZuoXing: '佐幸', btnZhengBai: '征拜', btnTaoJin: '涛进', btnYaoWu: '耀武'
         };
         Object.keys(_skillFlashBtnMap).forEach(id => {
             const b = document.getElementById(id);
@@ -10821,6 +11601,9 @@ function playSelectedEquip() {
                             taoJin: function (i) {
                                 if (i && Array.isArray(i.choices)) return daiweiTaoJin(i.choices);
                                 taoJinActivateUI(); return { ok: true, pending: true };
+                            },
+                            yaoWu: function () {
+                                yaoWuActivateUI(); return { ok: true, pending: true };
                             }
                         };
                         const fn = fns[intent.skillId];

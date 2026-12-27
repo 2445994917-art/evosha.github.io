@@ -55,7 +55,7 @@
   // ── 等待对方响应：横幅 + 禁用操作 ──
   var ACT_BTN_IDS = ['btnUse', 'btnPlayEquip', 'btnDiscard', 'btnEndPhase', 'btnCancel',
     'btnXingHun', 'btnZhiZhe', 'btnJiJiao', 'btnBoLie2', 'btnDuoWei', 'btnChuiFeng',
-    'btnRanLie', 'btnYanFeng', 'btnJueYan', 'btnZhangBa'];
+    'btnRanLie', 'btnYanFeng', 'btnJueYan', 'btnZhangBa', 'btnYaoWu'];
   var waitBanner = null;
   function ensureBanner() {
     if (waitBanner) return waitBanner;
@@ -344,7 +344,7 @@
     btnXingHun: 'xingHun', btnZhiZhe: 'zhiZhe', btnJiJiao: 'jiJiao',
     btnBoLie2: 'boLieSpendTwo', btnDuoWei: 'duoWei', btnChuiFeng: 'chuiFeng',
     btnRanLie: 'ranLie', btnYanFeng: 'yanFeng', btnJueYan: 'jueYan',
-    btnZhengBai: 'zhengBai', btnTaoJin: 'taoJin'
+    btnZhengBai: 'zhengBai', btnTaoJin: 'taoJin', btnYaoWu: 'yaoWu'
   };
   Object.keys(SKILL_BTNS).forEach(function (id) {
     var el = $(id);
@@ -383,4 +383,3 @@
     }
   }, 5000);
 })();
-
